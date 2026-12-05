@@ -104,11 +104,13 @@ namespace alcharmnine
         public const float BulletOrbHitPadding = 0.18f;
         public const float BulletOrbSweepMaxBackStep = 0.45f;
 
-        // 阶段 6：右键 360° 护盾推球（原版护盾为 190° 扇形、无显式半径字段，范围为常量兜底）
+        // 阶段 6：右键 360° 护盾推球（优先实时测量 UI_ShieldDefenseRange 护盾环世界半径，未测量前用常量兜底）
         public const float OrbGuardPushSpeedMultiplier = 1.00f;
         public const float GuardFullAngle = 360f;
         public const float GuardOverrideMinAngle = 100f;
-        public const float OrbGuardFallbackRadius = 2.5f;
+        public const float OrbGuardFallbackRadius = 1.15f;
+        public const float OrbGuardMeasuredRadiusMin = 0.50f;
+        public const float OrbGuardMeasuredRadiusMax = 2.50f;
         public const float OrbMaxSpeedGuardPierceChance = 0.50f;
         public const float OrbMaxSpeedEpsilon = 0.05f;
 

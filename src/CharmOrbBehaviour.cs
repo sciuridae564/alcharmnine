@@ -1379,7 +1379,7 @@ namespace alcharmnine
 
             Vector2 ownerPos = owner.transform.position;
             Vector2 delta = currentPos - ownerPos;
-            float minDist = ModConstants.OrbGuardFallbackRadius + effectiveRadius;
+            float minDist = OrbGuardPatch.GetEffectiveGuardRadius() + effectiveRadius;
             if (delta.sqrMagnitude >= minDist * minDist)
             {
                 _isPiercingGuardShield = false;

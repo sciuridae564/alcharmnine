@@ -13,6 +13,39 @@ namespace alcharmnine
     [HarmonyPatch(typeof(UnitAvatar), nameof(UnitAvatar.ActivateGuard))]
     internal static class OrbGuardPatch
     {
+        private static float _measuredVisualGuardRadius;
+        private static bool _hasMeasuredVisualGuardRadius;
+
+        internal static float GetEffectiveGuardRadius()
+        {
+            return _hasMeasuredVisualGuardRadius
+                ? _measuredVisualGuardRadius
+                : ModConstants.OrbGuardFallbackRadius;
+        }
+
+        internal static void TryRecordVisualGuardRadius(RectTransform ringRect)
+        {
+            if (_hasMeasuredVisualGuardRadius || ringRect == null)
+            {
+                return;
+            }
+
+            float worldDiameter = ringRect.rect.width * Mathf.Abs(ringRect.lossyScale.x);
+            float worldRadius = worldDiameter * 0.5f;
+            if (worldRadius >= ModConstants.OrbGuardMeasuredRadiusMin &&
+                worldRadius <= ModConstants.OrbGuardMeasuredRadiusMax)
+            {
+                _measuredVisualGuardRadius = worldRadius;
+                _hasMeasuredVisualGuardRadius = true;
+            }
+        }
+
+        internal static void ClearMeasuredGuardRadius()
+        {
+            _measuredVisualGuardRadius = 0f;
+            _hasMeasuredVisualGuardRadius = false;
+        }
+
         private static bool IsCharmPlayer(UnitAvatar unit, out PlayerAvatar player)
         {
             player = unit as PlayerAvatar;
@@ -60,7 +93,7 @@ namespace alcharmnine
                     return;
                 }
 
-                int pushed = OrbCombatManager.PushOrbsByGuardServerside(player, ModConstants.OrbGuardFallbackRadius);
+                int pushed = OrbCombatManager.PushOrbsByGuardServerside(player, GetEffectiveGuardRadius());
                 if (ModConstants.EnableVerboseCombatLogs)
                 {
                     Debug.Log($"{ModConstants.LogPrefix} 360° 护盾生效 (owner={player.netId})：推动 {pushed} 个球。");
@@ -144,6 +177,11 @@ namespace alcharmnine
 
                 if (isCharm)
                 {
+                    if (__instance.l != null)
+                    {
+                        OrbGuardPatch.TryRecordVisualGuardRadius(__instance.l.rectTransform);
+                    }
+
                     float phase = 0.5f + 0.5f * Mathf.Sin(Time.time * ModConstants.GuardRingGradientSpeed);
                     Color colorL = Color.Lerp(ModConstants.GuardRingLightBlueColor, ModConstants.GuardRingDeepBlueColor, phase);
                     Color colorR = Color.Lerp(ModConstants.GuardRingLightBlueColor, ModConstants.GuardRingDeepBlueColor, 1f - phase);

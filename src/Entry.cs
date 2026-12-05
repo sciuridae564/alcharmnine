@@ -69,6 +69,7 @@ namespace alcharmnine
             }
 
             OrbWeaponHitPatch.ClearAll();
+            OrbGuardPatch.ClearMeasuredGuardRadius();
             OrbCombatManager.ClearAll();
             OrbPrefabRegistry.UnregisterAndCleanup();
             OrbVisualBuilder.DisposeAll();
