@@ -203,7 +203,7 @@ namespace alcharmnine
         public const string WeaponActionBasicNameEnUs = "Basic Attack";
         public const string WeaponActionBasicDescZhCn = "进入战斗后普通攻击召唤九世球";
         public const string WeaponActionBasicDescEnUs = "Basic attack after entering battle to summon Nine-Lives Orbs";
-        public const string WeaponActionBasicCmd = "L&x∞";
+        public const string WeaponActionBasicCmd = "L&x ∞";
 
         public const string WeaponActionDashNameKey = ModId + ".weapon_charm_action_dash_name";
         public const string WeaponActionDashDescKey = ModId + ".weapon_charm_action_dash_desc";
