@@ -1464,11 +1464,18 @@ namespace alcharmnine
 
             if (movingTowardGuard)
             {
-                _serverVelocity = Vector2.Reflect(_serverVelocity, outward);
-                if (_serverVelocity.sqrMagnitude > 0.0001f)
+                if (owner.moveSpeed > 0.1f)
                 {
-                    _lastNonZeroDirection = _serverVelocity.normalized;
+                    _baseMoveSpeed = owner.moveSpeed;
                 }
+                RefreshMaxSpeedFromOwner();
+
+                Vector2 reflected = Vector2.Reflect(_serverVelocity, outward);
+                Vector2 bounceDir = reflected.sqrMagnitude > 0.0001f ? reflected.normalized : outward;
+                float boostedSpeed = reflected.magnitude + _baseMoveSpeed * ModConstants.OrbHitImpulseSpeedMultiplier;
+                _serverVelocity = ClampVelocity(bounceDir * boostedSpeed);
+                _lastNonZeroDirection = bounceDir;
+                UpdateSyncedSpeedRatio();
             }
             else if (pinchedByWallOrFence && blockedByWall && wallHit.normal.sqrMagnitude > 0.0001f
                 && Vector2.Dot(_serverVelocity, wallHit.normal) < 0f)
