@@ -127,9 +127,9 @@ namespace alcharmnine
             _weaponPrefabHolder.SetActive(false);
             UnityEngine.Object.DontDestroyOnLoad(_weaponPrefabHolder);
 
-            _tier1WeaponPrefab = CreateIndependentWeaponPrefab(template.mainWeaponPrefab, "Weapon_CHARM_Tier1_Prefab", null);
+            _tier1WeaponPrefab = CreateIndependentWeaponPrefab(template.mainWeaponPrefab, "Weapon_CHARM_Tier1_Prefab");
             _tier2WeaponPrefab = CreateIndependentWeaponPrefab(template.mainWeaponPrefab, "Weapon_CHARM_Tier2_Prefab", ModConstants.WeaponTier2UpgradeEffectKey);
-            _tier3WeaponPrefab = CreateIndependentWeaponPrefab(template.mainWeaponPrefab, "Weapon_CHARM_Tier3_Prefab", ModConstants.WeaponTier3UpgradeEffectKey);
+            _tier3WeaponPrefab = CreateIndependentWeaponPrefab(template.mainWeaponPrefab, "Weapon_CHARM_Tier3_Prefab", ModConstants.WeaponTier2UpgradeEffectKey, ModConstants.WeaponTier3UpgradeEffectKey);
             EnsureWeaponPrefabRegistered();
 
             float nativePpu = template.icon != null && template.icon.pixelsPerUnit > 0f
@@ -165,7 +165,7 @@ namespace alcharmnine
             prefab = null;
         }
 
-        private static GameObject CreateIndependentWeaponPrefab(GameObject templatePrefab, string prefabName, string upgradeEffectKey)
+        private static GameObject CreateIndependentWeaponPrefab(GameObject templatePrefab, string prefabName, params string[] upgradeEffectKeys)
         {
             if (templatePrefab == null || _weaponPrefabHolder == null)
             {
@@ -238,12 +238,21 @@ namespace alcharmnine
             charmWeapon.basicComboAttacks = basicClones;
             charmWeapon.dashAttacks = dashClones;
             charmWeapon.specialAttacks = Array.Empty<NewWeaponFireData>();
-            if (!string.IsNullOrEmpty(upgradeEffectKey))
+            if (upgradeEffectKeys != null && upgradeEffectKeys.Length > 0)
             {
-                WeaponAddon upgradeAddon = clone.AddComponent<WeaponAddon>();
-                upgradeAddon.parent = charmWeapon;
-                upgradeAddon.effectText = new LocalizedString(upgradeEffectKey);
-                charmWeapon.addons = new WeaponAddon[] { upgradeAddon };
+                List<WeaponAddon> addonList = new List<WeaponAddon>(upgradeEffectKeys.Length);
+                for (int i = 0; i < upgradeEffectKeys.Length; i++)
+                {
+                    if (string.IsNullOrEmpty(upgradeEffectKeys[i]))
+                    {
+                        continue;
+                    }
+                    WeaponAddon upgradeAddon = clone.AddComponent<WeaponAddon>();
+                    upgradeAddon.parent = charmWeapon;
+                    upgradeAddon.effectText = new LocalizedString(upgradeEffectKeys[i]);
+                    addonList.Add(upgradeAddon);
+                }
+                charmWeapon.addons = addonList.ToArray();
             }
             else
             {
