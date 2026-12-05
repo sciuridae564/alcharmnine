@@ -174,6 +174,13 @@ namespace alcharmnine
                     ModConstants.WeaponActionSpecialCmd, ModConstants.WeaponActionSpecialCmd,
                     ModConstants.WeaponActionSpecialCmd, ModConstants.WeaponActionSpecialCmd);
 
+                AddLocalizedAll(localizationContext, ModConstants.WeaponTier2UpgradeEffectKey,
+                    ModConstants.WeaponTier2UpgradeEffectZhCn, ModConstants.WeaponTier2UpgradeEffectEnUs,
+                    ModConstants.WeaponTier2UpgradeEffectJaJp, ModConstants.WeaponTier2UpgradeEffectKoKr);
+                AddLocalizedAll(localizationContext, ModConstants.WeaponTier3UpgradeEffectKey,
+                    ModConstants.WeaponTier3UpgradeEffectZhCn, ModConstants.WeaponTier3UpgradeEffectEnUs,
+                    ModConstants.WeaponTier3UpgradeEffectJaJp, ModConstants.WeaponTier3UpgradeEffectKoKr);
+
                 AddLocalizedAll(localizationContext, ModConstants.NineLivesLinkerNameKey,
                     ModConstants.NineLivesLinkerNameZhCn, ModConstants.NineLivesLinkerNameEnUs,
                     ModConstants.NineLivesLinkerNameJaJp, ModConstants.NineLivesLinkerNameKoKr);

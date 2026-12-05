@@ -87,6 +87,8 @@ namespace alcharmnine
         // 网络预制体稳定标识
         public const string OrbNetworkPrefabKey = "sciuridae564.alcharmnine:orb";
         public const string WeaponNetworkPrefabKey = "sciuridae564.alcharmnine:weapon";
+        public const string WeaponTier2NetworkPrefabKey = "sciuridae564.alcharmnine:weapon_tier2";
+        public const string WeaponTier3NetworkPrefabKey = "sciuridae564.alcharmnine:weapon_tier3";
 
         // 球体数量与生成参数（本体固定测试值 1）
         public const int BaseOrbCount = 1;
@@ -243,6 +245,19 @@ namespace alcharmnine
         public const string WeaponActionSpecialDescJaJp = "MPを10消費して場上のノインヴェルト球を回収し射出する";
         public const string WeaponActionSpecialDescKoKr = "MP를 10 소모해 필드의 노인벨트 구체를 회수하여 발사합니다";
         public const string WeaponActionSpecialCmd = "R&L";
+
+        // 武器一阶/二阶强化说明文案（显示于日志武器进化树、铁匠铺强化预览与装备提示框）
+        public const string WeaponTier2UpgradeEffectKey = ModId + ".weapon_charm_tier2_upgrade_effect";
+        public const string WeaponTier2UpgradeEffectZhCn = "发射的九世球数量为2";
+        public const string WeaponTier2UpgradeEffectEnUs = "Summons 2 Nine-Lives Orbs";
+        public const string WeaponTier2UpgradeEffectJaJp = "射出するノインヴェルト球の数が2になる";
+        public const string WeaponTier2UpgradeEffectKoKr = "발사하는 노인벨트 구체 수가 2개가 됩니다";
+
+        public const string WeaponTier3UpgradeEffectKey = ModId + ".weapon_charm_tier3_upgrade_effect";
+        public const string WeaponTier3UpgradeEffectZhCn = "发射的九世球数量为3";
+        public const string WeaponTier3UpgradeEffectEnUs = "Summons 3 Nine-Lives Orbs";
+        public const string WeaponTier3UpgradeEffectJaJp = "射出するノインヴェルト球の数が3になる";
+        public const string WeaponTier3UpgradeEffectKoKr = "발사하는 노인벨트 구체 수가 3개가 됩니다";
 
         // 神器：九世连结器 & 重力吸引器
         public const int NineLivesLinkerItemId = 24580;

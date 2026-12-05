@@ -11,7 +11,9 @@ namespace alcharmnine
         private static readonly List<NewWeaponFireData> ClonedFireDatas = new List<NewWeaponFireData>();
 
         private static GameObject _weaponPrefabHolder;
-        private static GameObject _charmWeaponPrefab;
+        private static GameObject _tier1WeaponPrefab;
+        private static GameObject _tier2WeaponPrefab;
+        private static GameObject _tier3WeaponPrefab;
         private static bool _weaponPrefabRegistered;
         private static GameObject _templateFallbackPrefab;
         private static Sprite _templateFallbackIcon;
@@ -26,23 +28,26 @@ namespace alcharmnine
 
         public static bool EnsureWeaponPrefabRegistered()
         {
-            if (_weaponPrefabRegistered && _charmWeaponPrefab != null)
+            if (_weaponPrefabRegistered && _tier1WeaponPrefab != null && _tier2WeaponPrefab != null && _tier3WeaponPrefab != null)
             {
                 return true;
             }
 
-            if (_charmWeaponPrefab == null || NetworkManager.singleton == null)
+            if (_tier1WeaponPrefab == null || NetworkManager.singleton == null)
             {
                 return false;
             }
 
             try
             {
-                bool ok = HorayModAPI.RegisterNetworkPrefab(_charmWeaponPrefab, ModConstants.WeaponNetworkPrefabKey);
+                bool ok1 = HorayModAPI.RegisterNetworkPrefab(_tier1WeaponPrefab, ModConstants.WeaponNetworkPrefabKey);
+                bool ok2 = _tier2WeaponPrefab != null && HorayModAPI.RegisterNetworkPrefab(_tier2WeaponPrefab, ModConstants.WeaponTier2NetworkPrefabKey);
+                bool ok3 = _tier3WeaponPrefab != null && HorayModAPI.RegisterNetworkPrefab(_tier3WeaponPrefab, ModConstants.WeaponTier3NetworkPrefabKey);
+                bool ok = ok1 && ok2 && ok3;
                 if (ok)
                 {
                     _weaponPrefabRegistered = true;
-                    Debug.Log($"{ModConstants.LogPrefix} 已注册独立武器网络预制体 ({ModConstants.WeaponNetworkPrefabKey})。");
+                    Debug.Log($"{ModConstants.LogPrefix} 已注册 1~3 阶独立武器网络预制体。");
                 }
                 return ok;
             }
@@ -77,20 +82,9 @@ namespace alcharmnine
                 }
             }
 
-            if (_charmWeaponPrefab != null)
-            {
-                try
-                {
-                    HorayModAPI.UnregisterNetworkPrefab(_charmWeaponPrefab);
-                }
-                catch (Exception ex)
-                {
-                    Debug.LogWarning($"{ModConstants.LogPrefix} 反注册独立武器网络预制体警告: {ex.Message}");
-                }
-
-                UnityEngine.Object.Destroy(_charmWeaponPrefab);
-                _charmWeaponPrefab = null;
-            }
+            UnregisterAndDestroyPrefab(ref _tier1WeaponPrefab);
+            UnregisterAndDestroyPrefab(ref _tier2WeaponPrefab);
+            UnregisterAndDestroyPrefab(ref _tier3WeaponPrefab);
 
             if (_weaponPrefabHolder != null)
             {
@@ -129,37 +123,59 @@ namespace alcharmnine
             }
             LogTemplateDiagnostics(template);
 
-            GameObject independentPrefab = CreateIndependentWeaponPrefab(template.mainWeaponPrefab);
+            _weaponPrefabHolder = new GameObject("Alcharmnine_WeaponPrefabHolder");
+            _weaponPrefabHolder.SetActive(false);
+            UnityEngine.Object.DontDestroyOnLoad(_weaponPrefabHolder);
+
+            _tier1WeaponPrefab = CreateIndependentWeaponPrefab(template.mainWeaponPrefab, "Weapon_CHARM_Tier1_Prefab", null);
+            _tier2WeaponPrefab = CreateIndependentWeaponPrefab(template.mainWeaponPrefab, "Weapon_CHARM_Tier2_Prefab", ModConstants.WeaponTier2UpgradeEffectKey);
+            _tier3WeaponPrefab = CreateIndependentWeaponPrefab(template.mainWeaponPrefab, "Weapon_CHARM_Tier3_Prefab", ModConstants.WeaponTier3UpgradeEffectKey);
             EnsureWeaponPrefabRegistered();
 
             float nativePpu = template.icon != null && template.icon.pixelsPerUnit > 0f
                 ? template.icon.pixelsPerUnit
                 : ModConstants.NativePixelPpu;
 
-            // 1 阶：本体；2/3 阶通过 enhanceFromId 挂入线性进化链
-            RegisterTier(context, template, independentPrefab, nativePpu, ModConstants.BaseWeaponId, "Weapon_CHARM_Base",
+            // 1 阶：本体；2/3 阶通过 enhanceFromId 挂入线性进化链，并各自挂载强化说明 WeaponAddon
+            RegisterTier(context, template, _tier1WeaponPrefab, nativePpu, ModConstants.BaseWeaponId, "Weapon_CHARM_Base",
                 ModConstants.BaseWeaponNameKey, ModConstants.BaseIconRelativePath, -1, true);
-            RegisterTier(context, template, independentPrefab, nativePpu, ModConstants.Tier2WeaponId, "Weapon_CHARM_Tier2",
+            RegisterTier(context, template, _tier2WeaponPrefab, nativePpu, ModConstants.Tier2WeaponId, "Weapon_CHARM_Tier2",
                 ModConstants.Tier2WeaponNameKey, ModConstants.Tier2IconRelativePath, ModConstants.BaseWeaponId, false);
-            RegisterTier(context, template, independentPrefab, nativePpu, ModConstants.Tier3WeaponId, "Weapon_CHARM_Tier3",
+            RegisterTier(context, template, _tier3WeaponPrefab, nativePpu, ModConstants.Tier3WeaponId, "Weapon_CHARM_Tier3",
                 ModConstants.Tier3WeaponNameKey, ModConstants.Tier3IconRelativePath, ModConstants.Tier2WeaponId, false);
         }
 
-        private static GameObject CreateIndependentWeaponPrefab(GameObject templatePrefab)
+        private static void UnregisterAndDestroyPrefab(ref GameObject prefab)
         {
-            if (templatePrefab == null)
+            if (prefab == null)
+            {
+                return;
+            }
+
+            try
+            {
+                HorayModAPI.UnregisterNetworkPrefab(prefab);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"{ModConstants.LogPrefix} 反注册独立武器网络预制体警告: {ex.Message}");
+            }
+
+            UnityEngine.Object.Destroy(prefab);
+            prefab = null;
+        }
+
+        private static GameObject CreateIndependentWeaponPrefab(GameObject templatePrefab, string prefabName, string upgradeEffectKey)
+        {
+            if (templatePrefab == null || _weaponPrefabHolder == null)
             {
                 return null;
             }
 
             // 置于非激活的 DontDestroyOnLoad 容器下克隆：克隆体自身保持 activeSelf=true，
             // 既不会在模板阶段触发 Awake/OnEnable，又保证 LocalEquipWeapon Instantiate 后直接激活。
-            _weaponPrefabHolder = new GameObject("Alcharmnine_WeaponPrefabHolder");
-            _weaponPrefabHolder.SetActive(false);
-            UnityEngine.Object.DontDestroyOnLoad(_weaponPrefabHolder);
-
             GameObject clone = UnityEngine.Object.Instantiate(templatePrefab, _weaponPrefabHolder.transform, false);
-            clone.name = "Weapon_CHARM_Prefab";
+            clone.name = prefabName;
             clone.SetActive(true);
 
             WeaponSimple oldSimple = clone.GetComponent<WeaponSimple>();
@@ -222,7 +238,17 @@ namespace alcharmnine
             charmWeapon.basicComboAttacks = basicClones;
             charmWeapon.dashAttacks = dashClones;
             charmWeapon.specialAttacks = Array.Empty<NewWeaponFireData>();
-            charmWeapon.addons = Array.Empty<WeaponAddon>();
+            if (!string.IsNullOrEmpty(upgradeEffectKey))
+            {
+                WeaponAddon upgradeAddon = clone.AddComponent<WeaponAddon>();
+                upgradeAddon.parent = charmWeapon;
+                upgradeAddon.effectText = new LocalizedString(upgradeEffectKey);
+                charmWeapon.addons = new WeaponAddon[] { upgradeAddon };
+            }
+            else
+            {
+                charmWeapon.addons = Array.Empty<WeaponAddon>();
+            }
             charmWeapon.finalComboIdx = 1;
             charmWeapon.actions = new MicroActionInformation[]
             {
@@ -243,8 +269,7 @@ namespace alcharmnine
                     new LocalizedString(ModConstants.WeaponActionSpecialCmdKey))
             };
 
-            _charmWeaponPrefab = clone;
-            Debug.Log($"{ModConstants.LogPrefix} 已创建完全独立的 WeaponSimple_Charm 预制体（仅含前 2 段普攻与冲刺攻击，深拷贝数据 {ClonedFireDatas.Count} 份，已移除原版剑盾组件与副手盾）。");
+            Debug.Log($"{ModConstants.LogPrefix} 已创建独立武器预制体 {prefabName}（addons={charmWeapon.addons.Length}）。");
             return clone;
         }
 
