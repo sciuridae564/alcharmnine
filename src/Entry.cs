@@ -133,12 +133,12 @@ namespace alcharmnine
                 localizationContext.AddText("zh-CN", ModConstants.WeaponActionBasicCmdKey, ModConstants.WeaponActionBasicCmd);
                 localizationContext.AddText("en-US", ModConstants.WeaponActionBasicCmdKey, ModConstants.WeaponActionBasicCmd);
 
-                localizationContext.AddText("zh-CN", ModConstants.WeaponActionGuardNameKey, ModConstants.WeaponActionGuardNameZhCn);
-                localizationContext.AddText("en-US", ModConstants.WeaponActionGuardNameKey, ModConstants.WeaponActionGuardNameEnUs);
-                localizationContext.AddText("zh-CN", ModConstants.WeaponActionGuardDescKey, ModConstants.WeaponActionGuardDescZhCn);
-                localizationContext.AddText("en-US", ModConstants.WeaponActionGuardDescKey, ModConstants.WeaponActionGuardDescEnUs);
-                localizationContext.AddText("zh-CN", ModConstants.WeaponActionGuardCmdKey, ModConstants.WeaponActionGuardCmd);
-                localizationContext.AddText("en-US", ModConstants.WeaponActionGuardCmdKey, ModConstants.WeaponActionGuardCmd);
+                localizationContext.AddText("zh-CN", ModConstants.WeaponActionDashNameKey, ModConstants.WeaponActionDashNameZhCn);
+                localizationContext.AddText("en-US", ModConstants.WeaponActionDashNameKey, ModConstants.WeaponActionDashNameEnUs);
+                localizationContext.AddText("zh-CN", ModConstants.WeaponActionDashDescKey, ModConstants.WeaponActionDashDescZhCn);
+                localizationContext.AddText("en-US", ModConstants.WeaponActionDashDescKey, ModConstants.WeaponActionDashDescEnUs);
+                localizationContext.AddText("zh-CN", ModConstants.WeaponActionDashCmdKey, ModConstants.WeaponActionDashCmdZhCn);
+                localizationContext.AddText("en-US", ModConstants.WeaponActionDashCmdKey, ModConstants.WeaponActionDashCmdEnUs);
 
                 localizationContext.AddText("zh-CN", ModConstants.WeaponActionSpecialNameKey, ModConstants.WeaponActionSpecialNameZhCn);
                 localizationContext.AddText("en-US", ModConstants.WeaponActionSpecialNameKey, ModConstants.WeaponActionSpecialNameEnUs);

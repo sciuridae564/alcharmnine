@@ -180,7 +180,7 @@ namespace alcharmnine
             NewWeaponFireData[] dashClones = CloneFireDataArray(oldSimple != null ? oldSimple.dashAttacks : null);
             MicroActionInformation[] oldActions = oldSimple != null ? oldSimple.actions : null;
             Sprite basicIcon = oldActions != null && oldActions.Length > 0 && oldActions[0] != null ? oldActions[0].icon : null;
-            Sprite guardIcon = oldActions != null && oldActions.Length > 1 && oldActions[1] != null ? oldActions[1].icon : null;
+            Sprite dashIcon = oldActions != null && oldActions.Length > 1 && oldActions[1] != null ? oldActions[1].icon : basicIcon;
             Sprite specialIcon = oldActions != null && oldActions.Length > 2 && oldActions[2] != null ? oldActions[2].icon : basicIcon;
 
             // 彻底销毁原版副手盾牌对象（CHARM 设定为纯单手持武器，不携带原版副手盾）
@@ -232,10 +232,10 @@ namespace alcharmnine
                     basicIcon,
                     new LocalizedString(ModConstants.WeaponActionBasicCmdKey)),
                 new MicroActionInformation(
-                    new LocalizedString(ModConstants.WeaponActionGuardNameKey),
-                    new LocalizedString(ModConstants.WeaponActionGuardDescKey),
-                    guardIcon,
-                    new LocalizedString(ModConstants.WeaponActionGuardCmdKey)),
+                    new LocalizedString(ModConstants.WeaponActionDashNameKey),
+                    new LocalizedString(ModConstants.WeaponActionDashDescKey),
+                    dashIcon,
+                    new LocalizedString(ModConstants.WeaponActionDashCmdKey)),
                 new MicroActionInformation(
                     new LocalizedString(ModConstants.WeaponActionSpecialNameKey),
                     new LocalizedString(ModConstants.WeaponActionSpecialDescKey),
