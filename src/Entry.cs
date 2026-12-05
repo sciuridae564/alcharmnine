@@ -111,6 +111,20 @@ namespace alcharmnine
             Debug.Log($"{ModConstants.LogPrefix} Harmony 补丁挂载统计: 成功={succeeded}, 失败={failed}。");
         }
 
+        private static void AddLocalizedAll(
+            HorayModLocalizationContext ctx,
+            string key,
+            string zhCn,
+            string enUs,
+            string jaJp,
+            string koKr)
+        {
+            ctx.AddText("zh-CN", key, zhCn);
+            ctx.AddText("en-US", key, enUs);
+            ctx.AddText("ja-JP", key, jaJp);
+            ctx.AddText("ko-KR", key, koKr);
+        }
+
         private void HandleLocalizationReady(HorayModLocalizationContext localizationContext)
         {
             if (localizationContext == null)
@@ -120,59 +134,83 @@ namespace alcharmnine
 
             try
             {
-                localizationContext.AddText("zh-CN", ModConstants.BaseWeaponNameKey, ModConstants.BaseWeaponNameZhCn);
-                localizationContext.AddText("en-US", ModConstants.BaseWeaponNameKey, ModConstants.BaseWeaponNameEnUs);
-                localizationContext.AddText("zh-CN", ModConstants.Tier2WeaponNameKey, ModConstants.Tier2WeaponNameZhCn);
-                localizationContext.AddText("en-US", ModConstants.Tier2WeaponNameKey, ModConstants.Tier2WeaponNameEnUs);
-                localizationContext.AddText("zh-CN", ModConstants.Tier3WeaponNameKey, ModConstants.Tier3WeaponNameZhCn);
-                localizationContext.AddText("en-US", ModConstants.Tier3WeaponNameKey, ModConstants.Tier3WeaponNameEnUs);
+                AddLocalizedAll(localizationContext, ModConstants.BaseWeaponNameKey,
+                    ModConstants.BaseWeaponNameZhCn, ModConstants.BaseWeaponNameEnUs,
+                    ModConstants.BaseWeaponNameJaJp, ModConstants.BaseWeaponNameKoKr);
+                AddLocalizedAll(localizationContext, ModConstants.Tier2WeaponNameKey,
+                    ModConstants.Tier2WeaponNameZhCn, ModConstants.Tier2WeaponNameEnUs,
+                    ModConstants.Tier2WeaponNameJaJp, ModConstants.Tier2WeaponNameKoKr);
+                AddLocalizedAll(localizationContext, ModConstants.Tier3WeaponNameKey,
+                    ModConstants.Tier3WeaponNameZhCn, ModConstants.Tier3WeaponNameEnUs,
+                    ModConstants.Tier3WeaponNameJaJp, ModConstants.Tier3WeaponNameKoKr);
 
-                localizationContext.AddText("zh-CN", ModConstants.WeaponActionBasicNameKey, ModConstants.WeaponActionBasicNameZhCn);
-                localizationContext.AddText("en-US", ModConstants.WeaponActionBasicNameKey, ModConstants.WeaponActionBasicNameEnUs);
-                localizationContext.AddText("zh-CN", ModConstants.WeaponActionBasicDescKey, ModConstants.WeaponActionBasicDescZhCn);
-                localizationContext.AddText("en-US", ModConstants.WeaponActionBasicDescKey, ModConstants.WeaponActionBasicDescEnUs);
-                localizationContext.AddText("zh-CN", ModConstants.WeaponActionBasicCmdKey, ModConstants.WeaponActionBasicCmd);
-                localizationContext.AddText("en-US", ModConstants.WeaponActionBasicCmdKey, ModConstants.WeaponActionBasicCmd);
+                AddLocalizedAll(localizationContext, ModConstants.WeaponActionBasicNameKey,
+                    ModConstants.WeaponActionBasicNameZhCn, ModConstants.WeaponActionBasicNameEnUs,
+                    ModConstants.WeaponActionBasicNameJaJp, ModConstants.WeaponActionBasicNameKoKr);
+                AddLocalizedAll(localizationContext, ModConstants.WeaponActionBasicDescKey,
+                    ModConstants.WeaponActionBasicDescZhCn, ModConstants.WeaponActionBasicDescEnUs,
+                    ModConstants.WeaponActionBasicDescJaJp, ModConstants.WeaponActionBasicDescKoKr);
+                AddLocalizedAll(localizationContext, ModConstants.WeaponActionBasicCmdKey,
+                    ModConstants.WeaponActionBasicCmd, ModConstants.WeaponActionBasicCmd,
+                    ModConstants.WeaponActionBasicCmd, ModConstants.WeaponActionBasicCmd);
 
-                localizationContext.AddText("zh-CN", ModConstants.WeaponActionDashNameKey, ModConstants.WeaponActionDashNameZhCn);
-                localizationContext.AddText("en-US", ModConstants.WeaponActionDashNameKey, ModConstants.WeaponActionDashNameEnUs);
-                localizationContext.AddText("zh-CN", ModConstants.WeaponActionDashDescKey, ModConstants.WeaponActionDashDescZhCn);
-                localizationContext.AddText("en-US", ModConstants.WeaponActionDashDescKey, ModConstants.WeaponActionDashDescEnUs);
-                localizationContext.AddText("zh-CN", ModConstants.WeaponActionDashCmdKey, ModConstants.WeaponActionDashCmdZhCn);
-                localizationContext.AddText("en-US", ModConstants.WeaponActionDashCmdKey, ModConstants.WeaponActionDashCmdEnUs);
+                AddLocalizedAll(localizationContext, ModConstants.WeaponActionDashNameKey,
+                    ModConstants.WeaponActionDashNameZhCn, ModConstants.WeaponActionDashNameEnUs,
+                    ModConstants.WeaponActionDashNameJaJp, ModConstants.WeaponActionDashNameKoKr);
+                AddLocalizedAll(localizationContext, ModConstants.WeaponActionDashDescKey,
+                    ModConstants.WeaponActionDashDescEmpty, ModConstants.WeaponActionDashDescEmpty,
+                    ModConstants.WeaponActionDashDescEmpty, ModConstants.WeaponActionDashDescEmpty);
+                AddLocalizedAll(localizationContext, ModConstants.WeaponActionDashCmdKey,
+                    ModConstants.WeaponActionDashCmdZhCn, ModConstants.WeaponActionDashCmdEnUs,
+                    ModConstants.WeaponActionDashCmdJaJp, ModConstants.WeaponActionDashCmdKoKr);
 
-                localizationContext.AddText("zh-CN", ModConstants.WeaponActionSpecialNameKey, ModConstants.WeaponActionSpecialNameZhCn);
-                localizationContext.AddText("en-US", ModConstants.WeaponActionSpecialNameKey, ModConstants.WeaponActionSpecialNameEnUs);
-                localizationContext.AddText("zh-CN", ModConstants.WeaponActionSpecialDescKey, ModConstants.WeaponActionSpecialDescZhCn);
-                localizationContext.AddText("en-US", ModConstants.WeaponActionSpecialDescKey, ModConstants.WeaponActionSpecialDescEnUs);
-                localizationContext.AddText("zh-CN", ModConstants.WeaponActionSpecialCmdKey, ModConstants.WeaponActionSpecialCmd);
-                localizationContext.AddText("en-US", ModConstants.WeaponActionSpecialCmdKey, ModConstants.WeaponActionSpecialCmd);
+                AddLocalizedAll(localizationContext, ModConstants.WeaponActionSpecialNameKey,
+                    ModConstants.WeaponActionSpecialNameZhCn, ModConstants.WeaponActionSpecialNameEnUs,
+                    ModConstants.WeaponActionSpecialNameJaJp, ModConstants.WeaponActionSpecialNameKoKr);
+                AddLocalizedAll(localizationContext, ModConstants.WeaponActionSpecialDescKey,
+                    ModConstants.WeaponActionSpecialDescZhCn, ModConstants.WeaponActionSpecialDescEnUs,
+                    ModConstants.WeaponActionSpecialDescJaJp, ModConstants.WeaponActionSpecialDescKoKr);
+                AddLocalizedAll(localizationContext, ModConstants.WeaponActionSpecialCmdKey,
+                    ModConstants.WeaponActionSpecialCmd, ModConstants.WeaponActionSpecialCmd,
+                    ModConstants.WeaponActionSpecialCmd, ModConstants.WeaponActionSpecialCmd);
 
-                localizationContext.AddText("zh-CN", ModConstants.NineLivesLinkerNameKey, ModConstants.NineLivesLinkerNameZhCn);
-                localizationContext.AddText("en-US", ModConstants.NineLivesLinkerNameKey, ModConstants.NineLivesLinkerNameEnUs);
-                localizationContext.AddText("zh-CN", ModConstants.NineLivesLinkerFlavorKey, ModConstants.NineLivesLinkerFlavorZhCn);
-                localizationContext.AddText("en-US", ModConstants.NineLivesLinkerFlavorKey, ModConstants.NineLivesLinkerFlavorEnUs);
-                localizationContext.AddText("zh-CN", ModConstants.NineLivesLinkerEffectKey, ModConstants.NineLivesLinkerEffectZhCn);
-                localizationContext.AddText("en-US", ModConstants.NineLivesLinkerEffectKey, ModConstants.NineLivesLinkerEffectEnUs);
+                AddLocalizedAll(localizationContext, ModConstants.NineLivesLinkerNameKey,
+                    ModConstants.NineLivesLinkerNameZhCn, ModConstants.NineLivesLinkerNameEnUs,
+                    ModConstants.NineLivesLinkerNameJaJp, ModConstants.NineLivesLinkerNameKoKr);
+                AddLocalizedAll(localizationContext, ModConstants.NineLivesLinkerFlavorKey,
+                    ModConstants.NineLivesLinkerFlavorZhCn, ModConstants.NineLivesLinkerFlavorEnUs,
+                    ModConstants.NineLivesLinkerFlavorJaJp, ModConstants.NineLivesLinkerFlavorKoKr);
+                AddLocalizedAll(localizationContext, ModConstants.NineLivesLinkerEffectKey,
+                    ModConstants.NineLivesLinkerEffectZhCn, ModConstants.NineLivesLinkerEffectEnUs,
+                    ModConstants.NineLivesLinkerEffectJaJp, ModConstants.NineLivesLinkerEffectKoKr);
 
-                localizationContext.AddText("zh-CN", ModConstants.GravityAttractorNameKey, ModConstants.GravityAttractorNameZhCn);
-                localizationContext.AddText("en-US", ModConstants.GravityAttractorNameKey, ModConstants.GravityAttractorNameEnUs);
-                localizationContext.AddText("zh-CN", ModConstants.GravityAttractorFlavorKey, ModConstants.GravityAttractorFlavorZhCn);
-                localizationContext.AddText("en-US", ModConstants.GravityAttractorFlavorKey, ModConstants.GravityAttractorFlavorEnUs);
-                localizationContext.AddText("zh-CN", ModConstants.GravityAttractorEffectKey, ModConstants.GravityAttractorEffectZhCn);
-                localizationContext.AddText("en-US", ModConstants.GravityAttractorEffectKey, ModConstants.GravityAttractorEffectEnUs);
+                AddLocalizedAll(localizationContext, ModConstants.GravityAttractorNameKey,
+                    ModConstants.GravityAttractorNameZhCn, ModConstants.GravityAttractorNameEnUs,
+                    ModConstants.GravityAttractorNameJaJp, ModConstants.GravityAttractorNameKoKr);
+                AddLocalizedAll(localizationContext, ModConstants.GravityAttractorFlavorKey,
+                    ModConstants.GravityAttractorFlavorZhCn, ModConstants.GravityAttractorFlavorEnUs,
+                    ModConstants.GravityAttractorFlavorJaJp, ModConstants.GravityAttractorFlavorKoKr);
+                AddLocalizedAll(localizationContext, ModConstants.GravityAttractorEffectKey,
+                    ModConstants.GravityAttractorEffectZhCn, ModConstants.GravityAttractorEffectEnUs,
+                    ModConstants.GravityAttractorEffectJaJp, ModConstants.GravityAttractorEffectKoKr);
                 for (int i = 0; i < ModConstants.GravityAttractorTierKeys.Length; i++)
                 {
-                    localizationContext.AddText("zh-CN", ModConstants.GravityAttractorTierKeys[i], ModConstants.GravityAttractorTierLabelsZhCn[i]);
-                    localizationContext.AddText("en-US", ModConstants.GravityAttractorTierKeys[i], ModConstants.GravityAttractorTierLabelsEnUs[i]);
+                    AddLocalizedAll(localizationContext, ModConstants.GravityAttractorTierKeys[i],
+                        ModConstants.GravityAttractorTierLabelsZhCn[i],
+                        ModConstants.GravityAttractorTierLabelsEnUs[i],
+                        ModConstants.GravityAttractorTierLabelsJaJp[i],
+                        ModConstants.GravityAttractorTierLabelsKoKr[i]);
                 }
 
-                localizationContext.AddText("zh-CN", ModConstants.NineLivesWarpNameKey, ModConstants.NineLivesWarpNameZhCn);
-                localizationContext.AddText("en-US", ModConstants.NineLivesWarpNameKey, ModConstants.NineLivesWarpNameEnUs);
-                localizationContext.AddText("zh-CN", ModConstants.NineLivesWarpFlavorKey, ModConstants.NineLivesWarpFlavorZhCn);
-                localizationContext.AddText("en-US", ModConstants.NineLivesWarpFlavorKey, ModConstants.NineLivesWarpFlavorEnUs);
-                localizationContext.AddText("zh-CN", ModConstants.NineLivesWarpEffectKey, ModConstants.NineLivesWarpEffectZhCn);
-                localizationContext.AddText("en-US", ModConstants.NineLivesWarpEffectKey, ModConstants.NineLivesWarpEffectEnUs);
+                AddLocalizedAll(localizationContext, ModConstants.NineLivesWarpNameKey,
+                    ModConstants.NineLivesWarpNameZhCn, ModConstants.NineLivesWarpNameEnUs,
+                    ModConstants.NineLivesWarpNameJaJp, ModConstants.NineLivesWarpNameKoKr);
+                AddLocalizedAll(localizationContext, ModConstants.NineLivesWarpFlavorKey,
+                    ModConstants.NineLivesWarpFlavorZhCn, ModConstants.NineLivesWarpFlavorEnUs,
+                    ModConstants.NineLivesWarpFlavorJaJp, ModConstants.NineLivesWarpFlavorKoKr);
+                AddLocalizedAll(localizationContext, ModConstants.NineLivesWarpEffectKey,
+                    ModConstants.NineLivesWarpEffectZhCn, ModConstants.NineLivesWarpEffectEnUs,
+                    ModConstants.NineLivesWarpEffectJaJp, ModConstants.NineLivesWarpEffectKoKr);
             }
             catch (Exception ex)
             {

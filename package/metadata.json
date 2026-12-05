@@ -3,11 +3,15 @@
     "title": {
       "zh-CN": "传球弹弹弹",
       "en-US": "Nine-Lives Bounce",
+      "ja-JP": "ノインヴェルト・バウンス",
+      "ko-KR": "노인벨트 통통통",
       "default": "传球弹弹弹"
     },
     "description": {
       "zh-CN": "叮咚！全新莉莉武器和专属机制「九世传球」蹦蹦跳跳地来啦！快挥起武器把球球打得飞快，在兔子世界里尽情享受满屏超级大球球弹来弹去的快乐吧！",
       "en-US": "Ta-da! A brand-new Lily weapon and her signature Nine-Lives Pass mechanic have hopped into town! Swing away and bounce super-sized orbs all around the bunny world!",
+      "ja-JP": "じゃんっ！リリィの新武器と専用ギミック「ノインヴェルト戦術」がぴょんぴょん登場！武器を振って特大ボールを加速させ、うさぎの世界で画面いっぱいに弾け飛ぶ爽快感を楽しもう！",
+      "ko-KR": "띠링! 신규 릴리 무기와 전용 기믹 「노인벨트 패스」가 통통 뛰어왔어요! 무기를 휘둘러 커다란 구체를 빠르게 날리고, 토끼 세계에서 화면 가득 튕겨 다니는 짜릿한 손맛을 즐겨보세요!",
       "default": "Ta-da! A brand-new Lily weapon and her signature Nine-Lives Pass mechanic have hopped into town! Swing away and bounce super-sized orbs all around the bunny world!"
     },
     "tags": [
