@@ -97,6 +97,10 @@ namespace alcharmnine
         // 冲刺攻击 360° 大回环范围倍率（相对普攻长度）
         public const float CharmDashRangeScaleMultiplier = 2.0f;
 
+        // 远程子弹击球判定余量与防高速穿隧最大回溯距离（世界单位）
+        public const float BulletOrbHitPadding = 0.18f;
+        public const float BulletOrbSweepMaxBackStep = 0.45f;
+
         // 阶段 6：右键 360° 护盾推球（原版护盾为 190° 扇形、无显式半径字段，范围为常量兜底）
         public const float OrbGuardPushSpeedMultiplier = 1.00f;
         public const float GuardFullAngle = 360f;

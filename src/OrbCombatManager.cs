@@ -58,6 +58,7 @@ namespace alcharmnine
                 NineLivesBonusesByPlayer[playerNetId] = map;
             }
             map[charmInstanceId] = Mathf.Max(0, bonus);
+            RefreshPlayerOrbStateOnArtifactChange(playerNetId, "NineLivesLinkerUpdated");
         }
 
         public static void RemoveNineLivesLinkerBonus(uint playerNetId, int charmInstanceId)
@@ -75,6 +76,50 @@ namespace alcharmnine
                     NineLivesBonusesByPlayer.Remove(playerNetId);
                 }
             }
+            RefreshPlayerOrbStateOnArtifactChange(playerNetId, "NineLivesLinkerRemoved");
+        }
+
+        private static void RefreshPlayerOrbStateOnArtifactChange(uint playerNetId, string reason)
+        {
+            if (!NetworkServer.active || playerNetId == 0)
+            {
+                return;
+            }
+
+            if (!PlayerStates.TryGetValue(playerNetId, out PlayerOrbState state) || state == null || state.Player == null)
+            {
+                return;
+            }
+
+            WeaponControllerSimple wcs = state.WeaponController != null
+                ? state.WeaponController
+                : state.Player.GetComponent<WeaponControllerSimple>();
+            int weaponId = wcs != null && wcs.currentWeapon != null ? wcs.currentWeapon.entityId : -1;
+            int targetCount = CalculateTargetOrbCount(state.Player, weaponId);
+
+            if (targetCount <= 0)
+            {
+                HandlePlayerStopBattle(state, reason);
+            }
+            else if (state.HasSpawnedThisBattle && state.ActiveOrbs.Count > 0 && state.ActiveOrbs.Count != targetCount)
+            {
+                HandlePlayerStopBattle(state, reason);
+            }
+        }
+
+        internal static bool TryGetActiveOrbs(uint playerNetId, out List<CharmOrbBehaviour> activeOrbs)
+        {
+            if (playerNetId != 0 &&
+                PlayerStates.TryGetValue(playerNetId, out PlayerOrbState state) &&
+                state != null &&
+                state.ActiveOrbs.Count > 0)
+            {
+                activeOrbs = state.ActiveOrbs;
+                return true;
+            }
+
+            activeOrbs = null;
+            return false;
         }
 
         public static int GetNineLivesLinkerBonus(PlayerAvatar player)
@@ -792,6 +837,8 @@ namespace alcharmnine
         }
     }
 
+    // [源码] WeaponSimple.cs:1345 存在受保护虚方法 OnCreateDashAttackServerside(int idx, Vector3 position, Vector3 aimedDelta)，
+    // 冲刺攻击在 CreateDashAttackProjectile* 中先生成投射物再调用此回调，与首击生球时序一致。
     [HarmonyPatch(typeof(WeaponSimple), "OnCreateDashAttackServerside")]
     internal static class CharmFirstDashAttackPatch
     {

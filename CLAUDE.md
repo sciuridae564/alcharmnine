@@ -14,7 +14,7 @@
 
 - **C# / .NET Standard 2.1，LangVersion 9**。C# 10 及以上语法一律不可用：文件级 namespace、`record`、`required`、全局 using、`DateOnly` 等。用了就编译不过。
 - Unity 引擎 API 走 `Sephiria_Data/Managed` 下的 dll，通过 `HintPath` 引用，`Private=false`（不打进产物）。
-- **Harmony（0Harmony）运行时补丁**，全部补丁点在 `src/` 内以 `[HarmonyPatch]` 声明，当前共 14 处。
+- **Harmony（0Harmony）运行时补丁**，全部补丁点在 `src/` 内以 `[HarmonyPatch]` 声明，当前共 18 处。
 - **Mirror 网络框架**，服务端权威（`Serverside`）与客户端表现要严格分开。
 - mod 框架：`HorayModAPI` + `WorkshopModBase` 生命周期回调，入口 `alcharmnine.Entry`。
 - 发布产物无 pdb（`DebugType=none`），**线上异常栈没有行号和文件名**。
@@ -52,7 +52,7 @@ dotnet build sciuridae564.alcharmnine.csproj
 | `OrbWeaponHitPatch.cs` | 球体与近战/子弹的碰撞、伤害补丁 |
 | `OrbGuardPatch.cs` | 360° 护盾相关补丁 |
 | `CharmSlashFx.cs` / `OrbVisualBuilder.cs` / `SpriteLoader.cs` | 程序化像素刀光、球体外观、贴图加载与释放 |
-| `CharmArtifacts.cs` | 神器行为逻辑 |
+| `CharmArtifacts.cs` / `ArtifactDropPatch.cs` | 神器行为逻辑、剑盾原版神器屏蔽与塞菲莱特 3% 额外掉落补丁 |
 | `TrainingRackPatch.cs` / `JournalWeaponPatch.cs` / `EnhancementPreviewPatch.cs` | UI 与训练架适配 |
 | `CharmCombatPatch.cs` | 仅保留抑制原版挥击特效的系统边界补丁 |
 

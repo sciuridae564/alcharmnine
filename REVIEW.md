@@ -50,11 +50,13 @@
 本项目的 Harmony 补丁以**字符串方法名**挂载的有：
 
 - `CharmCombatPatch.cs:28` — `MeleeCollision.UserCode_RpcSpawn__UnitAvatar__Boolean__Vector2__Vector2__Single__Single__Single`
-- `OrbWeaponHitPatch.cs:221/237/269/285` — `MeleeCollision.OnSpawn` / `OnDespawn` / `Bullet.OnSpawn` / `OnDespawn`
-- `OrbWeaponHitPatch.cs:253` — `MeleeCollision.Attack`
-- `OrbWeaponHitPatch.cs:301` — `Bullet.AttackOnServer`
-- `OrbGuardPatch.cs:72` — `UI_ShieldDefenseRange.LateUpdate`
+- `OrbCombatManager.cs:765/842` — `WeaponSimple.OnCreateBasicAttackServerside` / `WeaponSimple.OnCreateDashAttackServerside`
+- `OrbWeaponHitPatch.cs:437/453/485/501` — `MeleeCollision.OnSpawn` / `OnDespawn` / `Bullet.OnSpawn` / `OnDespawn`
+- `OrbWeaponHitPatch.cs:469` — `MeleeCollision.Attack`
+- `OrbWeaponHitPatch.cs:517/534` — `Bullet.AttackOnServer` / `Bullet.Update`
+- `OrbGuardPatch.cs:77` — `UI_ShieldDefenseRange.LateUpdate`
 - `TrainingRackPatch.cs:11` — `Interactable.Awake`
+- 反射字段访问：`OrbWeaponHitPatch.cs` — `AccessTools.Field(typeof(MeleeCollision), "sharedTarget")`
 
 **检查点**：新增或修改补丁时，目标方法名写错、参数类型数组写错、把 `Prefix`/`Postfix` 的返回值语义搞反，都不会报编译错误，**只会在运行期静默不生效**。要求作者说明「怎么确认这个补丁真的挂上了」（看日志、断点、或改完功能确实变了）。没有验证说明的，报 Important。
 

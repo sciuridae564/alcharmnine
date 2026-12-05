@@ -125,6 +125,7 @@ namespace alcharmnine
         private bool _visualsInitialized;
         private bool _sortingSynced;
         private uint _syncedSortingOwnerNetId;
+        private CircleCollider2D _orbCollider;
 
         private Vector2 _prevPhysicsPos;
         private Vector2 _currPhysicsPos;
@@ -132,6 +133,7 @@ namespace alcharmnine
 
         public uint OwnerNetId => _syncedOwnerNetId.Value;
         public long ServerSpawnAttackSeq => _serverSpawnAttackSeq;
+        internal CircleCollider2D OrbCollider => _orbCollider;
 
         public CharmOrbBehaviour()
         {
@@ -664,6 +666,7 @@ namespace alcharmnine
             }
             col.isTrigger = true;
             col.radius = ModConstants.OrbWorldRadius;
+            _orbCollider = col;
 
             EnsureVisualsCreated();
         }
