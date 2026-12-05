@@ -195,6 +195,34 @@ namespace alcharmnine
         public static readonly Color OrbTrailHeadColor = new Color(0.55f, 0.85f, 1.00f, 0.55f);
         public static readonly Color OrbTrailTailColor = new Color(0.15f, 0.45f, 1.00f, 0.00f);
 
+        // 武器技能提示框文案（普通攻击 / 全方位格挡 / 特殊攻击）
+        public const string WeaponActionBasicNameKey = ModId + ".weapon_charm_action_basic_name";
+        public const string WeaponActionBasicDescKey = ModId + ".weapon_charm_action_basic_desc";
+        public const string WeaponActionBasicCmdKey = ModId + ".weapon_charm_action_basic_cmd";
+        public const string WeaponActionBasicNameZhCn = "普通攻击";
+        public const string WeaponActionBasicNameEnUs = "Basic Attack";
+        public const string WeaponActionBasicDescZhCn = "挥动武器进行二段连击。进战首次攻击召唤九世球，挥击命中球体可将其击飞并加速，冲刺攻击可触发 360° 大回环击球。";
+        public const string WeaponActionBasicDescEnUs = "Perform a 2-hit combo. First attack in battle summons Nine-Lives Orbs; striking an orb launches and accelerates it, and dash attacks trigger a 360° sweep.";
+        public const string WeaponActionBasicCmd = "L";
+
+        public const string WeaponActionGuardNameKey = ModId + ".weapon_charm_action_guard_name";
+        public const string WeaponActionGuardDescKey = ModId + ".weapon_charm_action_guard_desc";
+        public const string WeaponActionGuardCmdKey = ModId + ".weapon_charm_action_guard_cmd";
+        public const string WeaponActionGuardNameZhCn = "全方位格挡";
+        public const string WeaponActionGuardNameEnUs = "360° Guard";
+        public const string WeaponActionGuardDescZhCn = "消耗魔力值展开 360° 全方位护盾格挡攻击，并将靠近的九世球朝面对方向弹飞加速。";
+        public const string WeaponActionGuardDescEnUs = "Spend MP to raise a 360° guard that blocks attacks and rebounds nearby Nine-Lives Orbs toward your facing direction.";
+        public const string WeaponActionGuardCmd = "R";
+
+        public const string WeaponActionSpecialNameKey = ModId + ".weapon_charm_action_special_name";
+        public const string WeaponActionSpecialDescKey = ModId + ".weapon_charm_action_special_desc";
+        public const string WeaponActionSpecialCmdKey = ModId + ".weapon_charm_action_special_cmd";
+        public const string WeaponActionSpecialNameZhCn = "特殊攻击：九世回收";
+        public const string WeaponActionSpecialNameEnUs = "Special Attack: Nine-Lives Recall";
+        public const string WeaponActionSpecialDescZhCn = "消耗 10 点魔力值将场上所有九世球召回身前并沿路径造成伤害，随后依次朝瞄准方向高速射出。";
+        public const string WeaponActionSpecialDescEnUs = "Spend 10 MP to recall all active Nine-Lives Orbs in front of you, damaging enemies along their path before launching them forward in sequence.";
+        public const string WeaponActionSpecialCmd = "R&+&L";
+
         // 神器：九世连结器 & 重力吸引器
         public const int NineLivesLinkerItemId = 24580;
         public const int GravityAttractorItemId = 24581;

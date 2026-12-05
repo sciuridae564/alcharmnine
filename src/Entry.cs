@@ -126,6 +126,27 @@ namespace alcharmnine
                 localizationContext.AddText("zh-CN", ModConstants.Tier3WeaponNameKey, ModConstants.Tier3WeaponNameZhCn);
                 localizationContext.AddText("en-US", ModConstants.Tier3WeaponNameKey, ModConstants.Tier3WeaponNameEnUs);
 
+                localizationContext.AddText("zh-CN", ModConstants.WeaponActionBasicNameKey, ModConstants.WeaponActionBasicNameZhCn);
+                localizationContext.AddText("en-US", ModConstants.WeaponActionBasicNameKey, ModConstants.WeaponActionBasicNameEnUs);
+                localizationContext.AddText("zh-CN", ModConstants.WeaponActionBasicDescKey, ModConstants.WeaponActionBasicDescZhCn);
+                localizationContext.AddText("en-US", ModConstants.WeaponActionBasicDescKey, ModConstants.WeaponActionBasicDescEnUs);
+                localizationContext.AddText("zh-CN", ModConstants.WeaponActionBasicCmdKey, ModConstants.WeaponActionBasicCmd);
+                localizationContext.AddText("en-US", ModConstants.WeaponActionBasicCmdKey, ModConstants.WeaponActionBasicCmd);
+
+                localizationContext.AddText("zh-CN", ModConstants.WeaponActionGuardNameKey, ModConstants.WeaponActionGuardNameZhCn);
+                localizationContext.AddText("en-US", ModConstants.WeaponActionGuardNameKey, ModConstants.WeaponActionGuardNameEnUs);
+                localizationContext.AddText("zh-CN", ModConstants.WeaponActionGuardDescKey, ModConstants.WeaponActionGuardDescZhCn);
+                localizationContext.AddText("en-US", ModConstants.WeaponActionGuardDescKey, ModConstants.WeaponActionGuardDescEnUs);
+                localizationContext.AddText("zh-CN", ModConstants.WeaponActionGuardCmdKey, ModConstants.WeaponActionGuardCmd);
+                localizationContext.AddText("en-US", ModConstants.WeaponActionGuardCmdKey, ModConstants.WeaponActionGuardCmd);
+
+                localizationContext.AddText("zh-CN", ModConstants.WeaponActionSpecialNameKey, ModConstants.WeaponActionSpecialNameZhCn);
+                localizationContext.AddText("en-US", ModConstants.WeaponActionSpecialNameKey, ModConstants.WeaponActionSpecialNameEnUs);
+                localizationContext.AddText("zh-CN", ModConstants.WeaponActionSpecialDescKey, ModConstants.WeaponActionSpecialDescZhCn);
+                localizationContext.AddText("en-US", ModConstants.WeaponActionSpecialDescKey, ModConstants.WeaponActionSpecialDescEnUs);
+                localizationContext.AddText("zh-CN", ModConstants.WeaponActionSpecialCmdKey, ModConstants.WeaponActionSpecialCmd);
+                localizationContext.AddText("en-US", ModConstants.WeaponActionSpecialCmdKey, ModConstants.WeaponActionSpecialCmd);
+
                 localizationContext.AddText("zh-CN", ModConstants.NineLivesLinkerNameKey, ModConstants.NineLivesLinkerNameZhCn);
                 localizationContext.AddText("en-US", ModConstants.NineLivesLinkerNameKey, ModConstants.NineLivesLinkerNameEnUs);
                 localizationContext.AddText("zh-CN", ModConstants.NineLivesLinkerFlavorKey, ModConstants.NineLivesLinkerFlavorZhCn);

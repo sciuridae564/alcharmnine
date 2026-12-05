@@ -178,6 +178,10 @@ namespace alcharmnine
 
             NewWeaponFireData[] basicClones = CloneBasicTwoHits(oldSimple != null ? oldSimple.basicComboAttacks : null);
             NewWeaponFireData[] dashClones = CloneFireDataArray(oldSimple != null ? oldSimple.dashAttacks : null);
+            MicroActionInformation[] oldActions = oldSimple != null ? oldSimple.actions : null;
+            Sprite basicIcon = oldActions != null && oldActions.Length > 0 && oldActions[0] != null ? oldActions[0].icon : null;
+            Sprite guardIcon = oldActions != null && oldActions.Length > 1 && oldActions[1] != null ? oldActions[1].icon : null;
+            Sprite specialIcon = oldActions != null && oldActions.Length > 2 && oldActions[2] != null ? oldActions[2].icon : basicIcon;
 
             // 彻底销毁原版副手盾牌对象（CHARM 设定为纯单手持武器，不携带原版副手盾）
             if (oldSns != null && oldSns.shieldBody != null)
@@ -220,6 +224,24 @@ namespace alcharmnine
             charmWeapon.specialAttacks = Array.Empty<NewWeaponFireData>();
             charmWeapon.addons = Array.Empty<WeaponAddon>();
             charmWeapon.finalComboIdx = 1;
+            charmWeapon.actions = new MicroActionInformation[]
+            {
+                new MicroActionInformation(
+                    new LocalizedString(ModConstants.WeaponActionBasicNameKey),
+                    new LocalizedString(ModConstants.WeaponActionBasicDescKey),
+                    basicIcon,
+                    new LocalizedString(ModConstants.WeaponActionBasicCmdKey)),
+                new MicroActionInformation(
+                    new LocalizedString(ModConstants.WeaponActionGuardNameKey),
+                    new LocalizedString(ModConstants.WeaponActionGuardDescKey),
+                    guardIcon,
+                    new LocalizedString(ModConstants.WeaponActionGuardCmdKey)),
+                new MicroActionInformation(
+                    new LocalizedString(ModConstants.WeaponActionSpecialNameKey),
+                    new LocalizedString(ModConstants.WeaponActionSpecialDescKey),
+                    specialIcon,
+                    new LocalizedString(ModConstants.WeaponActionSpecialCmdKey))
+            };
 
             _charmWeaponPrefab = clone;
             Debug.Log($"{ModConstants.LogPrefix} 已创建完全独立的 WeaponSimple_Charm 预制体（仅含前 2 段普攻与冲刺攻击，深拷贝数据 {ClonedFireDatas.Count} 份，已移除原版剑盾组件与副手盾）。");
