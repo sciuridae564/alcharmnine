@@ -205,6 +205,7 @@ namespace alcharmnine
             entity.activeType = EItemActiveType.Default;
             entity.type = EItemType.Charm;
             entity.rarity = rarity;
+            entity.categories = new List<string> { ModConstants.ArtifactMysticCategoryId };
             entity.cost = cost;
             entity.sapphirePrice = sapphirePrice;
             entity.aName = new LocalizedString(nameKey);

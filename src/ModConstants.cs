@@ -72,6 +72,9 @@ namespace alcharmnine
 
         public const float CharmArtifactBonusRollChance = 0.03f;
 
+        // [源码] resources.assets ItemCategoryEntity "Mystic" 的内部 id 为全大写 "MYSTIC"
+        public const string ArtifactMysticCategoryId = "MYSTIC";
+
         // TODO: Miniscript 语法待后续确认，第一版默认解锁方便测试
         public const string DefaultUnlockMiniscript = "unlocked = true;";
 
