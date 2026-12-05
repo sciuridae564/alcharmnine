@@ -53,8 +53,24 @@ namespace alcharmnine
         public static int GetBaseOrbCountForWeapon(int weaponId)
         {
             int tier = GetCharmTier(weaponId);
-            return tier <= 0 ? BaseOrbCount : tier;
+            return tier > 0 ? tier : 0;
         }
+
+        public static readonly int[] CharmArtifactItemIds =
+        {
+            NineLivesLinkerItemId,
+            GravityAttractorItemId,
+            NineLivesWarpItemId
+        };
+
+        public static bool IsModArtifact(int itemId)
+        {
+            return itemId == NineLivesLinkerItemId
+                || itemId == GravityAttractorItemId
+                || itemId == NineLivesWarpItemId;
+        }
+
+        public const float CharmArtifactBonusRollChance = 0.03f;
 
         // TODO: Miniscript 语法待后续确认，第一版默认解锁方便测试
         public const string DefaultUnlockMiniscript = "unlocked = true;";

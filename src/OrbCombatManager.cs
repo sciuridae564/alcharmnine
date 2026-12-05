@@ -272,14 +272,16 @@ namespace alcharmnine
                 state.WeaponController = wcs;
                 state.OnWeaponEquippedHandler = weapon =>
                 {
-                    if (weapon == null || !ModConstants.IsCharmWeapon(weapon.entityId))
+                    int newWeaponId = weapon != null ? weapon.entityId : -1;
+                    int newTargetCount = CalculateTargetOrbCount(player, newWeaponId);
+                    if (newTargetCount <= 0)
                     {
-                        HandlePlayerStopBattle(state, "WeaponUnequipped");
+                        HandlePlayerStopBattle(state, "WeaponOrbCountZero");
                     }
-                    else if (state.SpawnedWeaponId != 0 && state.SpawnedWeaponId != weapon.entityId)
+                    else if (state.HasSpawnedThisBattle && state.SpawnedWeaponId != newWeaponId)
                     {
-                        // CHARM 换阶（进化/F10 切换）：球数随阶变化，清掉旧球，下次攻击按新阶重新生成
-                        HandlePlayerStopBattle(state, "CharmTierChanged");
+                        // 切换武器（含 CHARM 换阶或切太刀/弩等）：清掉旧球，下次攻击按新武器与神器配置重生
+                        HandlePlayerStopBattle(state, "WeaponChanged");
                     }
                 };
                 wcs.OnWeaponEquippeedServerside += state.OnWeaponEquippedHandler;
@@ -338,11 +340,16 @@ namespace alcharmnine
                 return;
             }
 
+            int orbCount = CalculateTargetOrbCount(player, weaponId);
+            if (orbCount <= 0)
+            {
+                return;
+            }
+
             state.HasSpawnedThisBattle = true;
             state.SpawnedWeaponId = weaponId;
             DestroyAllOrbsForState(state);
 
-            int orbCount = CalculateTargetOrbCount(player, weaponId);
             float baseMoveSpeed = player.moveSpeed > 0.1f ? player.moveSpeed : 5f;
             Vector2 dir = attackDirection.sqrMagnitude > 0.0001f ? attackDirection.normalized : Vector2.right;
             Vector2 initialVelocity = dir * (baseMoveSpeed * ModConstants.OrbInitialSpeedMultiplier);
@@ -507,11 +514,16 @@ namespace alcharmnine
                 return 0;
             }
 
+            int orbCount = CalculateTargetOrbCount(player, weaponId);
+            if (orbCount <= 0)
+            {
+                return 0;
+            }
+
             state.HasSpawnedThisBattle = true;
             state.SpawnedWeaponId = weaponId;
             DestroyAllOrbsForState(state);
 
-            int orbCount = CalculateTargetOrbCount(player, weaponId);
             float baseMoveSpeed = player.moveSpeed > 0.1f ? player.moveSpeed : 5f;
             Vector2 dir = facing.sqrMagnitude > 0.0001f ? facing.normalized : Vector2.right;
             Vector2 initialVelocity = dir * (baseMoveSpeed * ModConstants.OrbInitialSpeedMultiplier);
@@ -575,9 +587,10 @@ namespace alcharmnine
 
         public static int CalculateTargetOrbCount(PlayerAvatar player, int weaponId)
         {
-            // 1 阶 1 球 / 2 阶 2 球 / 3 阶 3 球 + 九世连结器神器加成 + 外部加成
+            // CHARM 武器：1/2/3 球 + 九世连结器加成；其他武器（太刀/弩等）：0 + 九世连结器加成
+            int baseCount = ModConstants.GetBaseOrbCountForWeapon(weaponId);
             int linkerBonus = GetNineLivesLinkerBonus(player);
-            return Mathf.Max(1, ModConstants.GetBaseOrbCountForWeapon(weaponId) + linkerBonus + _bonusOrbCount);
+            return Mathf.Max(0, baseCount + linkerBonus + _bonusOrbCount);
         }
 
         private static Vector2 ComputeFrontSafeSpawnPosition(PlayerAvatar player, Vector2 aimDir, float forwardDistance)
@@ -709,20 +722,26 @@ namespace alcharmnine
     {
         private static void Postfix(WeaponSimple __instance)
         {
+            HandleAnyWeaponFirstAttack(__instance, "Basic");
+        }
+
+        internal static void HandleAnyWeaponFirstAttack(WeaponSimple weapon, string attackKind)
+        {
             try
             {
-                if (!NetworkServer.active || __instance == null)
+                if (!NetworkServer.active || weapon == null)
                 {
                     return;
                 }
 
-                if (!ModConstants.IsCharmWeapon(__instance.entityId))
-                {
-                    return;
-                }
-
-                PlayerAvatar player = ResolveOwnerPlayer(__instance);
+                PlayerAvatar player = ResolveOwnerPlayer(weapon);
                 if (player == null)
+                {
+                    return;
+                }
+
+                // 任意武器（含 CHARM、太刀、弩等）只要当前配置的目标球数 > 0，进战首次攻击即可召唤球
+                if (OrbCombatManager.CalculateTargetOrbCount(player, weapon.entityId) <= 0)
                 {
                     return;
                 }
@@ -737,11 +756,11 @@ namespace alcharmnine
                     aimDir = Vector2.right;
                 }
 
-                OrbCombatManager.HandleCharmBasicAttackServerside(player, aimDir.normalized, __instance.entityId);
+                OrbCombatManager.HandleCharmBasicAttackServerside(player, aimDir.normalized, weapon.entityId);
             }
             catch (Exception ex)
             {
-                Debug.LogError($"{ModConstants.LogPrefix} 首次攻击召唤球异常 (weapon={(__instance != null ? __instance.name : "null")}, entityId={(__instance != null ? __instance.entityId : -1)}): {ex}");
+                Debug.LogError($"{ModConstants.LogPrefix} 首次攻击召唤球异常 ({attackKind}, weapon={(weapon != null ? weapon.name : "null")}, entityId={(weapon != null ? weapon.entityId : -1)}): {ex}");
             }
         }
 
@@ -770,6 +789,15 @@ namespace alcharmnine
             }
 
             return null;
+        }
+    }
+
+    [HarmonyPatch(typeof(WeaponSimple), "OnCreateDashAttackServerside")]
+    internal static class CharmFirstDashAttackPatch
+    {
+        private static void Postfix(WeaponSimple __instance)
+        {
+            CharmFirstAttackPatch.HandleAnyWeaponFirstAttack(__instance, "Dash");
         }
     }
 }

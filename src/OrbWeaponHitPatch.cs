@@ -194,7 +194,8 @@ namespace alcharmnine
             float speedMultiplier = string.Equals(bullet.damageId, "Weapon_DashAttack", StringComparison.Ordinal)
                 ? ModConstants.OrbDashHitImpulseSpeedMultiplier
                 : ModConstants.OrbHitImpulseSpeedMultiplier;
-            TryApplyHitToOrb(player, orb, bullet, bullet.SharedTarget, speedMultiplier);
+            Vector2 hitDir = ResolveBulletHitDirection(bullet, player);
+            TryApplyHitToOrb(player, orb, bullet, bullet.SharedTarget, speedMultiplier, hitDir);
         }
 
         private static void TryApplyHitToOrb(
@@ -202,7 +203,8 @@ namespace alcharmnine
             CharmOrbBehaviour orb,
             UnityEngine.Object attackObj,
             List<CombatBehaviour> sharedTarget,
-            float speedMultiplier)
+            float speedMultiplier,
+            Vector2? overrideFacingDir = null)
         {
             if (orb.OwnerNetId != player.netId || orb.IsBusyInSpecial)
             {
@@ -223,8 +225,25 @@ namespace alcharmnine
                 return;
             }
 
-            Vector2 facingDir = ResolvePlayerFacingDirection(player);
+            Vector2 facingDir = overrideFacingDir.HasValue && overrideFacingDir.Value.sqrMagnitude > 0.0001f
+                ? overrideFacingDir.Value.normalized
+                : ResolvePlayerFacingDirection(player);
             orb.ApplyWeaponHitOnServer(player, facingDir, speedMultiplier);
+        }
+
+        private static Vector2 ResolveBulletHitDirection(Bullet bullet, PlayerAvatar player)
+        {
+            if (bullet != null)
+            {
+                Vector3 right = bullet.transform.right;
+                Vector2 dir = new Vector2(right.x, right.y);
+                if (dir.sqrMagnitude > 0.0001f)
+                {
+                    return dir.normalized;
+                }
+            }
+
+            return ResolvePlayerFacingDirection(player);
         }
 
         private static Vector2 ResolvePlayerFacingDirection(PlayerAvatar player)
