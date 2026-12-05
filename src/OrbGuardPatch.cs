@@ -1,4 +1,6 @@
 using System;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Mirror;
 using UnityEngine;
@@ -40,7 +42,7 @@ namespace alcharmnine
             }
             catch (Exception ex)
             {
-                Debug.LogError($"{ModConstants.LogPrefix} 护盾 360° 覆盖异常: {ex}");
+                Debug.LogError($"{ModConstants.LogPrefix} 护盾 360° 覆盖异常 (unit={(__instance != null ? __instance.name : "null")}, netId={(__instance != null ? __instance.netId : 0u)}): {ex}");
             }
         }
 
@@ -59,11 +61,14 @@ namespace alcharmnine
                 }
 
                 int pushed = OrbCombatManager.PushOrbsByGuardServerside(player, ModConstants.OrbGuardFallbackRadius);
-                Debug.Log($"{ModConstants.LogPrefix} 360° 护盾生效：推动 {pushed} 个球。");
+                if (ModConstants.EnableVerboseCombatLogs)
+                {
+                    Debug.Log($"{ModConstants.LogPrefix} 360° 护盾生效 (owner={player.netId})：推动 {pushed} 个球。");
+                }
             }
             catch (Exception ex)
             {
-                Debug.LogError($"{ModConstants.LogPrefix} 护盾推球异常: {ex}");
+                Debug.LogError($"{ModConstants.LogPrefix} 护盾推球异常 (unit={(__instance != null ? __instance.name : "null")}, netId={(__instance != null ? __instance.netId : 0u)}): {ex}");
             }
         }
     }
@@ -72,8 +77,52 @@ namespace alcharmnine
     [HarmonyPatch(typeof(UI_ShieldDefenseRange), "LateUpdate")]
     internal static class CharmGuardRingColorPatch
     {
-        private static readonly AccessTools.FieldRef<UI_ShieldDefenseRange, UnitAvatar> OwnerRef =
-            AccessTools.FieldRefAccess<UI_ShieldDefenseRange, UnitAvatar>("owner");
+        private static AccessTools.FieldRef<UI_ShieldDefenseRange, UnitAvatar> _ownerRef;
+        private static bool _ownerRefResolved;
+        private static readonly ConditionalWeakTable<PlayerAvatar, WeaponControllerSimple> ControllerCache =
+            new ConditionalWeakTable<PlayerAvatar, WeaponControllerSimple>();
+
+        private static UnitAvatar TryGetOwner(UI_ShieldDefenseRange ui)
+        {
+            if (!_ownerRefResolved)
+            {
+                _ownerRefResolved = true;
+                try
+                {
+                    FieldInfo field = AccessTools.Field(typeof(UI_ShieldDefenseRange), "owner");
+                    if (field != null && typeof(UnitAvatar).IsAssignableFrom(field.FieldType))
+                    {
+                        _ownerRef = AccessTools.FieldRefAccess<UI_ShieldDefenseRange, UnitAvatar>(field);
+                    }
+                    else
+                    {
+                        Debug.LogError($"{ModConstants.LogPrefix} UI_ShieldDefenseRange.owner 字段缺失或类型不匹配，防御环渐变已降级跳过。");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogError($"{ModConstants.LogPrefix} 解析 UI_ShieldDefenseRange.owner 反射字段失败: {ex}");
+                }
+            }
+
+            return _ownerRef != null ? _ownerRef(ui) : null;
+        }
+
+        private static WeaponControllerSimple GetCachedController(PlayerAvatar player)
+        {
+            if (ControllerCache.TryGetValue(player, out WeaponControllerSimple cached) && cached != null)
+            {
+                return cached;
+            }
+
+            WeaponControllerSimple wcs = player.GetComponent<WeaponControllerSimple>();
+            if (wcs != null)
+            {
+                ControllerCache.Remove(player);
+                ControllerCache.Add(player, wcs);
+            }
+            return wcs;
+        }
 
         private static void Postfix(UI_ShieldDefenseRange __instance)
         {
@@ -84,12 +133,12 @@ namespace alcharmnine
                     return;
                 }
 
-                UnitAvatar owner = OwnerRef(__instance);
+                UnitAvatar owner = TryGetOwner(__instance);
                 PlayerAvatar player = owner as PlayerAvatar;
                 bool isCharm = false;
                 if (player != null)
                 {
-                    WeaponControllerSimple wcs = player.GetComponent<WeaponControllerSimple>();
+                    WeaponControllerSimple wcs = GetCachedController(player);
                     isCharm = wcs != null && wcs.currentWeapon != null && ModConstants.IsCharmWeapon(wcs.currentWeapon.entityId);
                 }
 
@@ -121,7 +170,7 @@ namespace alcharmnine
             }
             catch (Exception ex)
             {
-                Debug.LogError($"{ModConstants.LogPrefix} 防御环渐变着色异常: {ex}");
+                Debug.LogError($"{ModConstants.LogPrefix} 防御环渐变着色异常 (ui={(__instance != null ? __instance.name : "null")}): {ex}");
             }
         }
     }

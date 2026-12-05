@@ -11,8 +11,27 @@ namespace alcharmnine
     [HarmonyPatch(typeof(Interactable), "Awake")]
     internal static class TrainingRackPatch
     {
-        private static readonly Vector3 LeftRackOffset = new Vector3(-2.0f, 0f, 0f);
+        private static readonly Vector3 LeftRackOffset = new Vector3(ModConstants.TrainingRackOffsetX, 0f, 0f);
         private static bool _isCloning;
+
+        public static void CleanupSpawnedRacks()
+        {
+            try
+            {
+                CharmRackMarker[] markers = UnityEngine.Object.FindObjectsByType<CharmRackMarker>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                for (int i = 0; i < markers.Length; i++)
+                {
+                    if (markers[i] != null)
+                    {
+                        UnityEngine.Object.Destroy(markers[i].gameObject);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"{ModConstants.LogPrefix} 清理训练场 CHARM 武器架警告: {ex.Message}");
+            }
+        }
 
         private static void Postfix(Interactable __instance)
         {
@@ -86,7 +105,7 @@ namespace alcharmnine
             }
             catch (Exception ex)
             {
-                Debug.LogError($"{ModConstants.LogPrefix} 生成 TownWeaponStand-CHARM 失败: {ex}");
+                Debug.LogError($"{ModConstants.LogPrefix} 生成 TownWeaponStand-CHARM 失败 (stand={(stand != null ? stand.name : "null")}, weaponId={(stand != null && stand.weapon != null ? stand.weapon.id : -1)}): {ex}");
             }
         }
 
@@ -111,7 +130,7 @@ namespace alcharmnine
                 {
                     sr.sprite = charmIcon;
                     Vector3 pos = sr.transform.localPosition;
-                    float liftY = charmIcon.bounds.size.y * 0.20f;
+                    float liftY = charmIcon.bounds.size.y * ModConstants.TrainingRackSpriteLiftRatio;
                     sr.transform.localPosition = new Vector3(0f, pos.y + liftY, pos.z);
                 }
                 else if (string.Equals(objName, "Shield", StringComparison.OrdinalIgnoreCase))

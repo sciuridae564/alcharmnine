@@ -6,6 +6,7 @@ namespace alcharmnine
     {
         public const string ModId = "sciuridae564.alcharmnine";
         public const string LogPrefix = "[alcharmnine]";
+        public static readonly bool EnableVerboseCombatLogs = false;
 
         public const int BaseWeaponId = 24574;
 
@@ -200,7 +201,23 @@ namespace alcharmnine
         public const string GravityAttractorEffectEnUs = "Enemies {STRENGTH} attract Nine-Lives Orbs";
 
         public static readonly int[] NineLivesLinkerBonusByLevel = { 1, 2, 2, 3 };
+        public const EItemRarity NineLivesLinkerRarity = EItemRarity.Rare;
+        public const int NineLivesLinkerMaxLevel = 3;
+        public const int NineLivesLinkerCost = 150;
+        public const int NineLivesLinkerSapphirePrice = 5;
+
         public static readonly float[] GravityAttractorAccelByLevel = { 16f, 24f, 44.8f, 74.8f };
+        public const EItemRarity GravityAttractorRarity = EItemRarity.Rare;
+        public const int GravityAttractorMaxLevel = 3;
+        public const int GravityAttractorCost = 150;
+        public const int GravityAttractorSapphirePrice = 5;
+        public static readonly string[] GravityAttractorTierKeys =
+        {
+            ModId + ".charm_GravityAttractor_Tier0",
+            ModId + ".charm_GravityAttractor_Tier1",
+            ModId + ".charm_GravityAttractor_Tier2",
+            ModId + ".charm_GravityAttractor_Tier3"
+        };
         public static readonly string[] GravityAttractorTierLabelsZhCn = { "小程度", "中程度", "大程度", "极大程度" };
         public static readonly string[] GravityAttractorTierLabelsEnUs = { "slightly", "moderately", "strongly", "intensely" };
         public const float OrbGravityHitCooldownSeconds = 2.0f;
@@ -209,6 +226,10 @@ namespace alcharmnine
 
         // 神器：九世跃迁装置（5 档：0/1/2/3/4 级）
         public const int NineLivesWarpItemId = 24582;
+        public const EItemRarity NineLivesWarpRarity = EItemRarity.Rare;
+        public const int NineLivesWarpMaxLevel = 4;
+        public const int NineLivesWarpCost = 150;
+        public const int NineLivesWarpSapphirePrice = 5;
         public const string NineLivesWarpPrefabKey = ModId + ":charm_nineliveswarp";
         public const string NineLivesWarpIconPath = "Assets/CharmIconNineLivesWarp.png";
         public const string NineLivesWarpNameKey = ModId + ".charm_NineLivesWarp_Name";
@@ -223,5 +244,40 @@ namespace alcharmnine
 
         public static readonly float[] NineLivesWarpMaxSpeedBonusByLevel = { 0.10f, 0.15f, 0.20f, 0.25f, 0.30f };
         public static readonly float[] NineLivesWarpSpeedDamageRatioByLevel = { 0.01f, 0.01f, 0.01f, 0.01f, 0.02f };
+
+        // 武器挥击时序与手感常量（对齐原版剑盾第 1、2 段）
+        public const float WeaponBasic1Duration = 0.2833f;
+        public const float WeaponBasic1HitDelay = 0.1167f;
+        public const float WeaponBasic1SwingStartNorm = 0.294f;
+        public const float WeaponBasic1SwingEndNorm = 0.494f;
+        public const float WeaponBasic2Duration = 0.3333f;
+        public const float WeaponBasic2HitDelay = 0.1458f;
+        public const float WeaponBasic2SwingStartNorm = 0.375f;
+        public const float WeaponBasic2SwingEndNorm = 0.525f;
+        public const float WeaponDashSwingDuration = 0.28f;
+        public const float WeaponDashHitDelay = 0.03f;
+        public const float WeaponDashSpinEndNorm = 0.58f;
+        public const float WeaponComboBufferThreshold = 0.06f;
+        public const float WeaponComboResetIdleSeconds = 0.55f;
+        public const float WeaponAttackSpeedMin = 0.25f;
+        public const float WeaponAttackSpeedMax = 5.0f;
+
+        // 球体插值、脱困、范围缩放与联机基准视口常量
+        public const float OrbClientPositionLerpRate = 18f;
+        public const float OrbPhaseExitMovedDist = 1.1f;
+        public const float OrbPhaseExitNearOwnerDist = 1.8f;
+        public const float OrbPhaseExitAtOwnerDist = 0.6f;
+        public const float OrbStuckMoveThreshold = 0.40f;
+        public const float OrbStuckDurationThreshold = 0.45f;
+        public const float OrbRangeScaleMin = 0.25f;
+        public const float OrbRangeScaleMax = 4.0f;
+        public const float OrbRemoteViewportHalfHeight = 7.0f;
+        public const float OrbRemoteViewportAspect = 16f / 9f;
+        public const float OrbOrphanDespawnSeconds = 1.5f;
+
+        // 场景与界面常量
+        public const float TrainingRackOffsetX = -2.0f;
+        public const float TrainingRackSpriteLiftRatio = 0.20f;
+        public const float EnhancementPreviewMaxSize = 36f;
     }
 }

@@ -28,8 +28,8 @@ namespace alcharmnine
                     return;
                 }
 
-                // 原生 16 PPU 长柄像素图标高度约 31~32px，仅在超出合理上限（2 倍模板高度）时等比缩小，避免把细长像素压糊
-                float maxAllowedHeight = templateHeight * 2.0f;
+                // 原生 16 PPU 长柄像素图标高度约 31~32px，仅在超出合理上限时等比缩小，避免把细长像素压糊
+                float maxAllowedHeight = Mathf.Min(templateHeight * 2.0f, ModConstants.EnhancementPreviewMaxSize);
                 if (sprite.rect.height > maxAllowedHeight)
                 {
                     float scale = maxAllowedHeight / sprite.rect.height;
@@ -38,7 +38,8 @@ namespace alcharmnine
             }
             catch (Exception ex)
             {
-                Debug.LogError($"{ModConstants.LogPrefix} 修正升阶预览图尺寸失败: {ex}");
+                int enhancedId = enhancementMetadata != null && enhancementMetadata.enhanced != null ? enhancementMetadata.enhanced.id : -1;
+                Debug.LogError($"{ModConstants.LogPrefix} 修正升阶预览图尺寸失败 (ui={(__instance != null ? __instance.name : "null")}, weaponId={enhancedId}): {ex}");
             }
         }
     }

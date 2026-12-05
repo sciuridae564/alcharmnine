@@ -8,6 +8,33 @@ namespace alcharmnine
     [HarmonyPatch(typeof(UI_JournalContent_Weapon), nameof(UI_JournalContent_Weapon.RefreshWeapons))]
     internal static class JournalWeaponPatch
     {
+        public static void CleanupInjectedEntries()
+        {
+            try
+            {
+                UI_JournalContent_Weapon[] journals = UnityEngine.Object.FindObjectsByType<UI_JournalContent_Weapon>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                for (int i = 0; i < journals.Length; i++)
+                {
+                    List<UI_JournalContent_Weapon.BaseWeaponData> list = journals[i] != null ? journals[i].baseWeaponDatas : null;
+                    if (list == null)
+                    {
+                        continue;
+                    }
+
+                    for (int j = list.Count - 1; j >= 0; j--)
+                    {
+                        if (list[j] != null && list[j].weaponEntity != null && ModConstants.IsCharmWeapon(list[j].weaponEntity.id))
+                        {
+                            list.RemoveAt(j);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"{ModConstants.LogPrefix} 清理日志武器图鉴注入项警告: {ex.Message}");
+            }
+        }
         private static void Prefix(UI_JournalContent_Weapon __instance)
         {
             try
@@ -45,7 +72,7 @@ namespace alcharmnine
             }
             catch (Exception ex)
             {
-                Debug.LogError($"{ModConstants.LogPrefix} 注入日志武器图鉴失败: {ex}");
+                Debug.LogError($"{ModConstants.LogPrefix} 注入日志武器图鉴失败 (journal={(__instance != null ? __instance.name : "null")}): {ex}");
             }
         }
     }

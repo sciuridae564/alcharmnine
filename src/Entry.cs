@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 
@@ -21,7 +22,7 @@ namespace alcharmnine
 
             _harmony = new Harmony(_harmonyId);
             _harmony.UnpatchAll(_harmonyId);
-            _harmony.PatchAll(typeof(Entry).Assembly);
+            PatchAllClassesSafely(_harmony);
 
             HorayModAPI.OnLocalizationReady -= HandleLocalizationReady;
             HorayModAPI.OnLocalizationReady += HandleLocalizationReady;
@@ -44,11 +45,15 @@ namespace alcharmnine
             HorayModAPI.OnPlayerAvatarSpawnedServerside -= HandlePlayerAvatarSpawnedServerside;
             HorayModAPI.OnPlayerAvatarSpawnedServerside += HandlePlayerAvatarSpawnedServerside;
 
+            HorayModAPI.OnUnitDespawnedServerside -= HandleUnitDespawnedServerside;
+            HorayModAPI.OnUnitDespawnedServerside += HandleUnitDespawnedServerside;
+
             Debug.Log($"{ModConstants.LogPrefix} OnModLoaded 完成 (modId={_harmonyId})。");
         }
 
         protected override void OnModUnloaded()
         {
+            HorayModAPI.OnUnitDespawnedServerside -= HandleUnitDespawnedServerside;
             HorayModAPI.OnPlayerAvatarSpawnedServerside -= HandlePlayerAvatarSpawnedServerside;
             HorayModAPI.OnStartGameClientside -= HandleStartGameNetworkReady;
             HorayModAPI.OnStartGameServerside -= HandleStartGameNetworkReady;
@@ -68,11 +73,41 @@ namespace alcharmnine
             OrbPrefabRegistry.UnregisterAndCleanup();
             OrbVisualBuilder.DisposeAll();
             CharmSlashFxBuilder.DisposeAll();
+            TrainingRackPatch.CleanupSpawnedRacks();
+            JournalWeaponPatch.CleanupInjectedEntries();
             ArtifactRegistry.UnregisterAndCleanup();
             WeaponRegistry.UnregisterAndCleanup();
             SpriteLoader.DisposeAll();
 
             Debug.Log($"{ModConstants.LogPrefix} OnModUnloaded 完成。");
+        }
+
+        private static void PatchAllClassesSafely(Harmony harmony)
+        {
+            int succeeded = 0;
+            int failed = 0;
+            Type[] types = typeof(Entry).Assembly.GetTypes();
+            for (int i = 0; i < types.Length; i++)
+            {
+                Type type = types[i];
+                if (type == null || !type.IsDefined(typeof(HarmonyPatch), false))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    harmony.CreateClassProcessor(type).Patch();
+                    succeeded++;
+                }
+                catch (Exception ex)
+                {
+                    failed++;
+                    Debug.LogError($"{ModConstants.LogPrefix} 挂载 Harmony 补丁类 {type.FullName} 失败（已降级跳过）: {ex}");
+                }
+            }
+
+            Debug.Log($"{ModConstants.LogPrefix} Harmony 补丁挂载统计: 成功={succeeded}, 失败={failed}。");
         }
 
         private void HandleLocalizationReady(HorayModLocalizationContext localizationContext)
@@ -82,33 +117,45 @@ namespace alcharmnine
                 return;
             }
 
-            localizationContext.AddText("zh-CN", ModConstants.BaseWeaponNameKey, ModConstants.BaseWeaponNameZhCn);
-            localizationContext.AddText("en-US", ModConstants.BaseWeaponNameKey, ModConstants.BaseWeaponNameEnUs);
-            localizationContext.AddText("zh-CN", ModConstants.Tier2WeaponNameKey, ModConstants.Tier2WeaponNameZhCn);
-            localizationContext.AddText("en-US", ModConstants.Tier2WeaponNameKey, ModConstants.Tier2WeaponNameEnUs);
-            localizationContext.AddText("zh-CN", ModConstants.Tier3WeaponNameKey, ModConstants.Tier3WeaponNameZhCn);
-            localizationContext.AddText("en-US", ModConstants.Tier3WeaponNameKey, ModConstants.Tier3WeaponNameEnUs);
+            try
+            {
+                localizationContext.AddText("zh-CN", ModConstants.BaseWeaponNameKey, ModConstants.BaseWeaponNameZhCn);
+                localizationContext.AddText("en-US", ModConstants.BaseWeaponNameKey, ModConstants.BaseWeaponNameEnUs);
+                localizationContext.AddText("zh-CN", ModConstants.Tier2WeaponNameKey, ModConstants.Tier2WeaponNameZhCn);
+                localizationContext.AddText("en-US", ModConstants.Tier2WeaponNameKey, ModConstants.Tier2WeaponNameEnUs);
+                localizationContext.AddText("zh-CN", ModConstants.Tier3WeaponNameKey, ModConstants.Tier3WeaponNameZhCn);
+                localizationContext.AddText("en-US", ModConstants.Tier3WeaponNameKey, ModConstants.Tier3WeaponNameEnUs);
 
-            localizationContext.AddText("zh-CN", ModConstants.NineLivesLinkerNameKey, ModConstants.NineLivesLinkerNameZhCn);
-            localizationContext.AddText("en-US", ModConstants.NineLivesLinkerNameKey, ModConstants.NineLivesLinkerNameEnUs);
-            localizationContext.AddText("zh-CN", ModConstants.NineLivesLinkerFlavorKey, ModConstants.NineLivesLinkerFlavorZhCn);
-            localizationContext.AddText("en-US", ModConstants.NineLivesLinkerFlavorKey, ModConstants.NineLivesLinkerFlavorEnUs);
-            localizationContext.AddText("zh-CN", ModConstants.NineLivesLinkerEffectKey, ModConstants.NineLivesLinkerEffectZhCn);
-            localizationContext.AddText("en-US", ModConstants.NineLivesLinkerEffectKey, ModConstants.NineLivesLinkerEffectEnUs);
+                localizationContext.AddText("zh-CN", ModConstants.NineLivesLinkerNameKey, ModConstants.NineLivesLinkerNameZhCn);
+                localizationContext.AddText("en-US", ModConstants.NineLivesLinkerNameKey, ModConstants.NineLivesLinkerNameEnUs);
+                localizationContext.AddText("zh-CN", ModConstants.NineLivesLinkerFlavorKey, ModConstants.NineLivesLinkerFlavorZhCn);
+                localizationContext.AddText("en-US", ModConstants.NineLivesLinkerFlavorKey, ModConstants.NineLivesLinkerFlavorEnUs);
+                localizationContext.AddText("zh-CN", ModConstants.NineLivesLinkerEffectKey, ModConstants.NineLivesLinkerEffectZhCn);
+                localizationContext.AddText("en-US", ModConstants.NineLivesLinkerEffectKey, ModConstants.NineLivesLinkerEffectEnUs);
 
-            localizationContext.AddText("zh-CN", ModConstants.GravityAttractorNameKey, ModConstants.GravityAttractorNameZhCn);
-            localizationContext.AddText("en-US", ModConstants.GravityAttractorNameKey, ModConstants.GravityAttractorNameEnUs);
-            localizationContext.AddText("zh-CN", ModConstants.GravityAttractorFlavorKey, ModConstants.GravityAttractorFlavorZhCn);
-            localizationContext.AddText("en-US", ModConstants.GravityAttractorFlavorKey, ModConstants.GravityAttractorFlavorEnUs);
-            localizationContext.AddText("zh-CN", ModConstants.GravityAttractorEffectKey, ModConstants.GravityAttractorEffectZhCn);
-            localizationContext.AddText("en-US", ModConstants.GravityAttractorEffectKey, ModConstants.GravityAttractorEffectEnUs);
+                localizationContext.AddText("zh-CN", ModConstants.GravityAttractorNameKey, ModConstants.GravityAttractorNameZhCn);
+                localizationContext.AddText("en-US", ModConstants.GravityAttractorNameKey, ModConstants.GravityAttractorNameEnUs);
+                localizationContext.AddText("zh-CN", ModConstants.GravityAttractorFlavorKey, ModConstants.GravityAttractorFlavorZhCn);
+                localizationContext.AddText("en-US", ModConstants.GravityAttractorFlavorKey, ModConstants.GravityAttractorFlavorEnUs);
+                localizationContext.AddText("zh-CN", ModConstants.GravityAttractorEffectKey, ModConstants.GravityAttractorEffectZhCn);
+                localizationContext.AddText("en-US", ModConstants.GravityAttractorEffectKey, ModConstants.GravityAttractorEffectEnUs);
+                for (int i = 0; i < ModConstants.GravityAttractorTierKeys.Length; i++)
+                {
+                    localizationContext.AddText("zh-CN", ModConstants.GravityAttractorTierKeys[i], ModConstants.GravityAttractorTierLabelsZhCn[i]);
+                    localizationContext.AddText("en-US", ModConstants.GravityAttractorTierKeys[i], ModConstants.GravityAttractorTierLabelsEnUs[i]);
+                }
 
-            localizationContext.AddText("zh-CN", ModConstants.NineLivesWarpNameKey, ModConstants.NineLivesWarpNameZhCn);
-            localizationContext.AddText("en-US", ModConstants.NineLivesWarpNameKey, ModConstants.NineLivesWarpNameEnUs);
-            localizationContext.AddText("zh-CN", ModConstants.NineLivesWarpFlavorKey, ModConstants.NineLivesWarpFlavorZhCn);
-            localizationContext.AddText("en-US", ModConstants.NineLivesWarpFlavorKey, ModConstants.NineLivesWarpFlavorEnUs);
-            localizationContext.AddText("zh-CN", ModConstants.NineLivesWarpEffectKey, ModConstants.NineLivesWarpEffectZhCn);
-            localizationContext.AddText("en-US", ModConstants.NineLivesWarpEffectKey, ModConstants.NineLivesWarpEffectEnUs);
+                localizationContext.AddText("zh-CN", ModConstants.NineLivesWarpNameKey, ModConstants.NineLivesWarpNameZhCn);
+                localizationContext.AddText("en-US", ModConstants.NineLivesWarpNameKey, ModConstants.NineLivesWarpNameEnUs);
+                localizationContext.AddText("zh-CN", ModConstants.NineLivesWarpFlavorKey, ModConstants.NineLivesWarpFlavorZhCn);
+                localizationContext.AddText("en-US", ModConstants.NineLivesWarpFlavorKey, ModConstants.NineLivesWarpFlavorEnUs);
+                localizationContext.AddText("zh-CN", ModConstants.NineLivesWarpEffectKey, ModConstants.NineLivesWarpEffectZhCn);
+                localizationContext.AddText("en-US", ModConstants.NineLivesWarpEffectKey, ModConstants.NineLivesWarpEffectEnUs);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"{ModConstants.LogPrefix} 注册本地化词条异常: {ex}");
+            }
         }
 
         private void HandleLoadWeaponDatabase()
@@ -137,21 +184,54 @@ namespace alcharmnine
 
         private void HandleAllDatabasesReady()
         {
-            OrbPrefabRegistry.EnsureRegistered();
-            WeaponRegistry.EnsureWeaponPrefabRegistered();
-            ArtifactRegistry.EnsurePrefabsRegistered();
+            try
+            {
+                OrbPrefabRegistry.EnsureRegistered();
+                WeaponRegistry.EnsureWeaponPrefabRegistered();
+                ArtifactRegistry.EnsurePrefabsRegistered();
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"{ModConstants.LogPrefix} HandleAllDatabasesReady 异常: {ex}");
+            }
         }
 
         private void HandleStartGameNetworkReady()
         {
-            OrbPrefabRegistry.EnsureRegistered();
-            WeaponRegistry.EnsureWeaponPrefabRegistered();
-            ArtifactRegistry.EnsurePrefabsRegistered();
+            try
+            {
+                OrbPrefabRegistry.EnsureRegistered();
+                WeaponRegistry.EnsureWeaponPrefabRegistered();
+                ArtifactRegistry.EnsurePrefabsRegistered();
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"{ModConstants.LogPrefix} HandleStartGameNetworkReady 异常: {ex}");
+            }
         }
 
         private void HandlePlayerAvatarSpawnedServerside(PlayerAvatar player)
         {
-            OrbCombatManager.RegisterPlayerServerside(player);
+            try
+            {
+                OrbCombatManager.RegisterPlayerServerside(player);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"{ModConstants.LogPrefix} HandlePlayerAvatarSpawnedServerside 异常 (player={(player != null ? player.netId : 0u)}): {ex}");
+            }
+        }
+
+        private void HandleUnitDespawnedServerside(UnitAvatar unit)
+        {
+            try
+            {
+                OrbCombatManager.UnregisterPlayerServerside(unit);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"{ModConstants.LogPrefix} HandleUnitDespawnedServerside 异常 (unit={(unit != null ? unit.netId : 0u)}): {ex}");
+            }
         }
     }
 }

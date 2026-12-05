@@ -6,17 +6,63 @@ namespace alcharmnine
 {
     public class CharmOrbBehaviour : NetworkBehaviour
     {
-        private const float ClientPositionLerpRate = 18f;
         private const float WallCastSkin = 0.04f;
         private static readonly RaycastHit2D[] WallCastHits = new RaycastHit2D[16];
         private static readonly Collider2D[] EnemyOverlapHits = new Collider2D[64];
         private static readonly Collider2D[] GravitySearchHits = new Collider2D[64];
 
+        // 轻量级碰撞体组件缓存（避免每物理帧对同一碰撞体反复 GetComponent / GetComponentInParent）
+        private struct CachedColliderMeta
+        {
+            public bool IsNonWallEntity;
+            public CombatBehaviour CombatBehaviour;
+            public UnitAvatar UnitAvatar;
+        }
+
+        private static readonly Dictionary<int, CachedColliderMeta> ColliderMetaCache = new Dictionary<int, CachedColliderMeta>(128);
+        private static readonly HashSet<string> LoggedHitEventExceptionTargets = new HashSet<string>();
+
+        internal static void ClearStaticCaches()
+        {
+            ColliderMetaCache.Clear();
+            LoggedHitEventExceptionTargets.Clear();
+        }
+
+        private static CachedColliderMeta ResolveColliderMeta(Collider2D col)
+        {
+            int id = col.GetInstanceID();
+            if (ColliderMetaCache.TryGetValue(id, out CachedColliderMeta meta))
+            {
+                if (meta.CombatBehaviour != null || !meta.IsNonWallEntity)
+                {
+                    return meta;
+                }
+            }
+
+            if (ColliderMetaCache.Count >= 512)
+            {
+                ColliderMetaCache.Clear();
+            }
+
+            Hitbox hitbox = col.GetComponent<Hitbox>();
+            CombatBehaviour cb = hitbox != null
+                ? hitbox.GetCombatBehaviour(0)
+                : col.GetComponentInParent<CombatBehaviour>();
+            bool isInteractable = col.GetComponentInParent<Interactable>() != null;
+
+            meta = new CachedColliderMeta
+            {
+                CombatBehaviour = cb,
+                UnitAvatar = cb as UnitAvatar,
+                IsNonWallEntity = cb != null || isInteractable
+            };
+            ColliderMetaCache[id] = meta;
+            return meta;
+        }
+
         private readonly SyncVar<Vector2> _syncedPosition = new SyncVar<Vector2>(Vector2.zero);
         private readonly SyncVar<float> _syncedSpeedRatio = new SyncVar<float>(0f);
         private readonly SyncVar<uint> _syncedOwnerNetId = new SyncVar<uint>(0u);
-        private readonly SyncVar<int> _syncedRecallSeq = new SyncVar<int>(0);
-        private int _lastSeenRecallSeq;
 
         private readonly HashSet<int> _overlappingTargetIds = new HashSet<int>();
         private readonly HashSet<int> _currentFrameTargetIds = new HashSet<int>();
@@ -44,6 +90,10 @@ namespace alcharmnine
         private float _maxSpeed;
         private long _serverSpawnAttackSeq;
         private PlayerAvatar _serverOwner;
+        private PlayerAvatar _cachedOwnerPlayer;
+        private uint _cachedOwnerNetId;
+        private WeaponControllerSimple _cachedOwnerWeaponController;
+        private float _orphanElapsed;
         private bool _hasBouncedOutsideView;
         private bool _isPiercingGuardShield;
         private float _guardPierceRollCooldownUntil;
@@ -71,6 +121,7 @@ namespace alcharmnine
         private int _currentBeamTier;
         private bool _visualsInitialized;
         private bool _sortingSynced;
+        private uint _syncedSortingOwnerNetId;
 
         private Vector2 _prevPhysicsPos;
         private Vector2 _currPhysicsPos;
@@ -84,7 +135,19 @@ namespace alcharmnine
             InitSyncObject(_syncedPosition);
             InitSyncObject(_syncedSpeedRatio);
             InitSyncObject(_syncedOwnerNetId);
-            InitSyncObject(_syncedRecallSeq);
+        }
+
+        /// <summary>
+        /// 在 NetworkServer.Spawn 之前预先写入归属与初始坐标 SyncVar，避免客户端首帧生成包归属为 0u 导致渲染错层。
+        /// </summary>
+        public void PrepareBeforeServerSpawn(PlayerAvatar owner, Vector2 spawnPos)
+        {
+            _serverOwner = owner;
+            _cachedOwnerPlayer = owner;
+            _cachedOwnerNetId = owner != null ? owner.netId : 0u;
+            _cachedOwnerWeaponController = owner != null ? owner.GetComponent<WeaponControllerSimple>() : null;
+            _syncedOwnerNetId.Value = _cachedOwnerNetId;
+            _syncedPosition.Value = spawnPos;
         }
 
         public void InitializeOnServer(PlayerAvatar owner, Vector2 initialVelocity, float baseMoveSpeed, long spawnAttackSeq)
@@ -101,9 +164,13 @@ namespace alcharmnine
 
             float safeBaseSpeed = baseMoveSpeed > 0.1f ? baseMoveSpeed : 5f;
             _baseMoveSpeed = safeBaseSpeed;
-            _maxSpeed = safeBaseSpeed * ModConstants.OrbMaxSpeedMultiplier;
             _serverSpawnAttackSeq = spawnAttackSeq;
             _serverOwner = owner;
+            _cachedOwnerPlayer = owner;
+            _cachedOwnerNetId = owner != null ? owner.netId : 0u;
+            _cachedOwnerWeaponController = owner != null ? owner.GetComponent<WeaponControllerSimple>() : null;
+            _orphanElapsed = 0f;
+            RefreshMaxSpeedFromOwner();
             _hasBouncedOutsideView = false;
             _isPiercingGuardShield = false;
             _guardPierceRollCooldownUntil = 0f;
@@ -165,8 +232,8 @@ namespace alcharmnine
             if (attacker != null && attacker.moveSpeed > 0.1f)
             {
                 _baseMoveSpeed = attacker.moveSpeed;
-                _maxSpeed = _baseMoveSpeed * ModConstants.OrbMaxSpeedMultiplier;
             }
+            RefreshMaxSpeedFromOwner();
 
             Vector2 normal = facingDirection.sqrMagnitude > 0.0001f
                 ? facingDirection.normalized
@@ -206,8 +273,8 @@ namespace alcharmnine
             if (owner != null && owner.moveSpeed > 0.1f)
             {
                 _baseMoveSpeed = owner.moveSpeed;
-                _maxSpeed = _baseMoveSpeed * ModConstants.OrbMaxSpeedMultiplier;
             }
+            RefreshMaxSpeedFromOwner();
 
             Vector2 dir = outwardDirection.sqrMagnitude > 0.0001f ? outwardDirection.normalized : Vector2.right;
             Vector2 push = dir * (_baseMoveSpeed * ModConstants.OrbGuardPushSpeedMultiplier);
@@ -228,7 +295,10 @@ namespace alcharmnine
                 UpdateSyncedSpeedRatio();
             }
 
-            Debug.Log($"{ModConstants.LogPrefix} 护盾推球 (netId={netId}): 方向=({dir.x:F2},{dir.y:F2}), 新速度={(_isInHitstop ? _preHitstopVelocity.magnitude : _serverVelocity.magnitude):F2}");
+            if (ModConstants.EnableVerboseCombatLogs)
+            {
+                Debug.Log($"{ModConstants.LogPrefix} 护盾推球 (netId={netId}, owner={OwnerNetId}): 方向=({dir.x:F2},{dir.y:F2}), 新速度={(_isInHitstop ? _preHitstopVelocity.magnitude : _serverVelocity.magnitude):F2}");
+            }
         }
 
         // Special attack: fly back to a wall-safe spot in front of the owner like FlameSwordReturn,
@@ -250,8 +320,8 @@ namespace alcharmnine
             if (owner.moveSpeed > 0.1f)
             {
                 _baseMoveSpeed = owner.moveSpeed;
-                _maxSpeed = _baseMoveSpeed * ModConstants.OrbMaxSpeedMultiplier;
             }
+            RefreshMaxSpeedFromOwner();
 
             if (!_isRecalling && _specialLaunchHoldRemaining <= 0f)
             {
@@ -279,7 +349,10 @@ namespace alcharmnine
             _recallHitTargetIds.Clear();
             _isRecalling = true;
 
-            Debug.Log($"{ModConstants.LogPrefix} 开始召回飞行 (netId={netId}): 召回前速度={_recallPreSpeed:F2}, 延迟={_recallLaunchStaggerDelay:F2}s");
+            if (ModConstants.EnableVerboseCombatLogs)
+            {
+                Debug.Log($"{ModConstants.LogPrefix} 开始召回飞行 (netId={netId}, owner={OwnerNetId}): 召回前速度={_recallPreSpeed:F2}, 延迟={_recallLaunchStaggerDelay:F2}s");
+            }
         }
 
         // Special attack summon (when no orbs exist): hold at safe front point for staggerDelay, then launch forward.
@@ -296,9 +369,9 @@ namespace alcharmnine
             }
 
             _serverOwner = owner;
+            RefreshMaxSpeedFromOwner();
             float minSpeed = _baseMoveSpeed * ModConstants.OrbMinSpeedMultiplier;
-            float maxSpeed = _baseMoveSpeed * ModConstants.OrbMaxSpeedMultiplier;
-            _specialPendingLaunchSpeed = Mathf.Clamp(launchSpeed, minSpeed, maxSpeed);
+            _specialPendingLaunchSpeed = Mathf.Clamp(launchSpeed, minSpeed, _maxSpeed);
             _specialHoldForwardDistance = forwardDistance;
             _specialFallbackFacing = facingDir.sqrMagnitude > 0.0001f ? facingDir.normalized : Vector2.right;
             _specialLaunchHoldRemaining = Mathf.Max(0f, staggerDelay);
@@ -341,7 +414,10 @@ namespace alcharmnine
                 transform.position = new Vector3(holdPos.x, holdPos.y, 0f);
                 _syncedPosition.Value = holdPos;
                 UpdateSyncedSpeedRatio();
-                Debug.Log($"{ModConstants.LogPrefix} 特殊攻击延迟发射 (netId={netId}): speed={_specialPendingLaunchSpeed:F2}");
+                if (ModConstants.EnableVerboseCombatLogs)
+                {
+                    Debug.Log($"{ModConstants.LogPrefix} 特殊攻击延迟发射 (netId={netId}, owner={OwnerNetId}): speed={_specialPendingLaunchSpeed:F2}");
+                }
                 return;
             }
 
@@ -366,8 +442,8 @@ namespace alcharmnine
             if (owner.moveSpeed > 0.1f)
             {
                 _baseMoveSpeed = owner.moveSpeed;
-                _maxSpeed = _baseMoveSpeed * ModConstants.OrbMaxSpeedMultiplier;
             }
+            RefreshMaxSpeedFromOwner();
 
             Vector2 facing = owner.CurrentLookingPosition - (Vector2)owner.transform.position;
             if (facing.sqrMagnitude < 0.0001f)
@@ -562,7 +638,6 @@ namespace alcharmnine
         public override void OnStartClient()
         {
             base.OnStartClient();
-            _lastSeenRecallSeq = _syncedRecallSeq.Value;
             EnsureVisualsCreated();
             if (!isServer)
             {
@@ -598,6 +673,20 @@ namespace alcharmnine
             {
                 return;
             }
+
+            PlayerAvatar serverOwner = _serverOwner != null ? _serverOwner : FindOwnerPlayer();
+            if (serverOwner == null)
+            {
+                _orphanElapsed += Time.fixedDeltaTime;
+                if (_orphanElapsed >= ModConstants.OrbOrphanDespawnSeconds)
+                {
+                    Debug.LogWarning($"{ModConstants.LogPrefix} 清理断线孤儿球 (netId={netId}, ownerNetId={OwnerNetId})。");
+                    NetworkServer.Destroy(gameObject);
+                }
+                return;
+            }
+            _serverOwner = serverOwner;
+            _orphanElapsed = 0f;
 
             UpdateOrbScaleFromOwner(_serverOwner);
             RefreshMaxSpeedFromOwner();
@@ -673,11 +762,14 @@ namespace alcharmnine
                 _lastNonZeroDirection = newDir;
                 _serverVelocity = newDir * newSpeed;
 
-                float speedMult = _baseMoveSpeed > 0.001f ? _serverVelocity.magnitude / _baseMoveSpeed : 0f;
-                float ratio = _maxSpeed > 0.001f ? Mathf.Clamp01(_serverVelocity.magnitude / _maxSpeed) : 0f;
-                int tier = EvaluateBeamTierWithHysteresis(ratio, _currentBeamTier);
-                Debug.Log(
-                    $"{ModConstants.LogPrefix} 挥击命中发射 (netId={netId}): 速度={_serverVelocity.magnitude:F2} ({speedMult * 100f:F0}%基础移速), 上限占比={ratio * 100f:F1}%, 光束档位={tier}");
+                if (ModConstants.EnableVerboseCombatLogs)
+                {
+                    float speedMult = _baseMoveSpeed > 0.001f ? _serverVelocity.magnitude / _baseMoveSpeed : 0f;
+                    float ratio = _maxSpeed > 0.001f ? Mathf.Clamp01(_serverVelocity.magnitude / _maxSpeed) : 0f;
+                    int tier = EvaluateBeamTierWithHysteresis(ratio, _currentBeamTier);
+                    Debug.Log(
+                        $"{ModConstants.LogPrefix} 挥击命中发射 (netId={netId}, owner={OwnerNetId}): 速度={_serverVelocity.magnitude:F2} ({speedMult * 100f:F0}%基础移速), 上限占比={ratio * 100f:F1}%, 光束档位={tier}");
+                }
             }
             else
             {
@@ -717,9 +809,9 @@ namespace alcharmnine
                     }
 
                     bool nowInside = !hasViewBounds || IsInsideRect(currentPos, minX, maxX, minY, maxY);
-                    bool movedFarEnough = (currentPos - _phaseOriginPos).sqrMagnitude >= 1.1f * 1.1f;
-                    bool nearOwner = (ownerPos - currentPos).sqrMagnitude <= 1.8f * 1.8f;
-                    bool atOwner = (ownerPos - currentPos).sqrMagnitude <= 0.6f * 0.6f;
+                    bool movedFarEnough = (currentPos - _phaseOriginPos).sqrMagnitude >= ModConstants.OrbPhaseExitMovedDist * ModConstants.OrbPhaseExitMovedDist;
+                    bool nearOwner = (ownerPos - currentPos).sqrMagnitude <= ModConstants.OrbPhaseExitNearOwnerDist * ModConstants.OrbPhaseExitNearOwnerDist;
+                    bool atOwner = (ownerPos - currentPos).sqrMagnitude <= ModConstants.OrbPhaseExitAtOwnerDist * ModConstants.OrbPhaseExitAtOwnerDist;
 
                     if (atOwner || (nowInside && (movedFarEnough || nearOwner) && !IsOverlappingWall(currentPos, effectiveRadius * 0.85f)))
                     {
@@ -770,8 +862,8 @@ namespace alcharmnine
                     }
                 }
 
-                // 狭缝/角落卡死检测：正常飞行下 0.45s 净位移不足 0.40 单位，朝玩家方向穿障脱困
-                if ((currentPos - _stuckAnchorPos).sqrMagnitude >= 0.40f * 0.40f)
+                // 狭缝/角落卡死检测：正常飞行下持续净位移不足阈值时朝玩家方向穿障脱困
+                if ((currentPos - _stuckAnchorPos).sqrMagnitude >= ModConstants.OrbStuckMoveThreshold * ModConstants.OrbStuckMoveThreshold)
                 {
                     _stuckAnchorPos = currentPos;
                     _stuckCheckTimer = 0f;
@@ -779,7 +871,7 @@ namespace alcharmnine
                 else
                 {
                     _stuckCheckTimer += dt;
-                    if (_stuckCheckTimer >= 0.45f)
+                    if (_stuckCheckTimer >= ModConstants.OrbStuckDurationThreshold)
                     {
                         _isPhasingToOwner = true;
                         _phaseOriginPos = currentPos;
@@ -887,16 +979,14 @@ namespace alcharmnine
                     continue;
                 }
 
-                Hitbox hitbox = col.GetComponent<Hitbox>();
-                CombatBehaviour cb = hitbox != null
-                    ? hitbox.GetCombatBehaviour(0)
-                    : col.GetComponentInParent<CombatBehaviour>();
+                CachedColliderMeta meta = ResolveColliderMeta(col);
+                CombatBehaviour cb = meta.CombatBehaviour;
                 if (cb == null || cb == owner)
                 {
                     continue;
                 }
 
-                UnitAvatar unit = cb as UnitAvatar;
+                UnitAvatar unit = meta.UnitAvatar;
                 if (unit == null || unit.IsDead || unit.canBeTarget == 0)
                 {
                     continue;
@@ -954,16 +1044,14 @@ namespace alcharmnine
                     continue;
                 }
 
-                Hitbox hitbox = col.GetComponent<Hitbox>();
-                CombatBehaviour target = hitbox != null
-                    ? hitbox.GetCombatBehaviour(0)
-                    : col.GetComponentInParent<CombatBehaviour>();
+                CachedColliderMeta meta = ResolveColliderMeta(col);
+                CombatBehaviour target = meta.CombatBehaviour;
                 if (target == null || target == owner)
                 {
                     continue;
                 }
 
-                UnitAvatar unit = target as UnitAvatar;
+                UnitAvatar unit = meta.UnitAvatar;
                 if (unit == null || unit.IsDead || unit.canBeTarget == 0)
                 {
                     continue;
@@ -1121,20 +1209,20 @@ namespace alcharmnine
             return Mathf.Max(1f, baseDamage * ModConstants.OrbDamageMultiplier);
         }
 
-        private static void NotifyOrbWeaponHitEvents(PlayerAvatar owner, CombatBehaviour target, DamageInstance dmg, bool isSpecialRecall)
+        private void NotifyOrbWeaponHitEvents(PlayerAvatar owner, CombatBehaviour target, DamageInstance dmg, bool isSpecialRecall)
         {
             if (owner == null)
             {
                 return;
             }
 
-            WeaponControllerSimple wcs = owner.GetComponent<WeaponControllerSimple>();
+            WeaponControllerSimple wcs = GetOwnerWeaponController(owner);
             if (wcs == null)
             {
                 return;
             }
 
-            // 触发挥砍类武器事件（供驱邪剑鞘刀气等神器响应）
+            // 设计意图：球体命中敌人时同步触发挥砍事件，使驱邪剑鞘刀气等按挥砍触发的神器也能由九世球触发（其自身带充能冷却）
             if (wcs.OnBaisAttackSwing != null)
             {
                 System.Delegate[] list = wcs.OnBaisAttackSwing.GetInvocationList();
@@ -1144,8 +1232,9 @@ namespace alcharmnine
                     {
                         ((System.Action<int>)list[i]).Invoke(0);
                     }
-                    catch (System.Exception)
+                    catch (System.Exception ex)
                     {
+                        LogHitEventExceptionOnce("OnBaisAttackSwing", list[i], owner, target, ex);
                     }
                 }
             }
@@ -1156,6 +1245,7 @@ namespace alcharmnine
                 : wcs.OnBasicAttack;
             if (hitEvent != null)
             {
+                string eventName = isSpecialRecall ? "OnSpecialAttack" : "OnBasicAttack";
                 System.Delegate[] list = hitEvent.GetInvocationList();
                 for (int i = 0; i < list.Length; i++)
                 {
@@ -1163,11 +1253,47 @@ namespace alcharmnine
                     {
                         ((System.Action<CombatBehaviour, DamageInstance, ProjectileBase>)list[i]).Invoke(target, dmg, null);
                     }
-                    catch (System.Exception)
+                    catch (System.Exception ex)
                     {
+                        LogHitEventExceptionOnce(eventName, list[i], owner, target, ex);
                     }
                 }
             }
+        }
+
+        private static void LogHitEventExceptionOnce(
+            string eventName,
+            System.Delegate del,
+            PlayerAvatar owner,
+            CombatBehaviour target,
+            System.Exception ex)
+        {
+            string targetType = del != null && del.Target != null ? del.Target.GetType().Name : "static";
+            string methodName = del != null && del.Method != null ? del.Method.Name : "unknown";
+            string dedupKey = eventName + "|" + targetType + "." + methodName;
+            if (LoggedHitEventExceptionTargets.Add(dedupKey))
+            {
+                Debug.LogWarning(
+                    $"{ModConstants.LogPrefix} 球体派发 {eventName} 委托 {targetType}.{methodName} 异常 (ownerNetId={(owner != null ? owner.netId : 0u)}, victim={(target != null ? target.name : "null")}): {ex}");
+            }
+        }
+
+        private WeaponControllerSimple GetOwnerWeaponController(PlayerAvatar owner)
+        {
+            if (owner == null)
+            {
+                return null;
+            }
+
+            if (_cachedOwnerWeaponController != null && _cachedOwnerPlayer == owner)
+            {
+                return _cachedOwnerWeaponController;
+            }
+
+            _cachedOwnerPlayer = owner;
+            _cachedOwnerNetId = owner.netId;
+            _cachedOwnerWeaponController = owner.GetComponent<WeaponControllerSimple>();
+            return _cachedOwnerWeaponController;
         }
 
         private static void TryApplyHighestElementalDebuff(PlayerAvatar owner, UnitAvatar target, EDamageElementalType elementalType)
@@ -1200,7 +1326,7 @@ namespace alcharmnine
         private void ApplyDecayAndClamp(float dt)
         {
             float minSpeed = _baseMoveSpeed * ModConstants.OrbMinSpeedMultiplier;
-            float maxSpeed = _baseMoveSpeed * ModConstants.OrbMaxSpeedMultiplier;
+            float maxSpeed = _maxSpeed > minSpeed ? _maxSpeed : _baseMoveSpeed * ModConstants.OrbMaxSpeedMultiplier;
             float speed = _serverVelocity.magnitude;
             Vector2 moveDir = speed > 0.0001f ? (_serverVelocity / speed) : _lastNonZeroDirection;
             if (moveDir.sqrMagnitude < 0.0001f)
@@ -1217,7 +1343,7 @@ namespace alcharmnine
         private Vector2 ClampVelocity(Vector2 velocity)
         {
             float minSpeed = _baseMoveSpeed * ModConstants.OrbMinSpeedMultiplier;
-            float maxSpeed = _baseMoveSpeed * ModConstants.OrbMaxSpeedMultiplier;
+            float maxSpeed = _maxSpeed > minSpeed ? _maxSpeed : _baseMoveSpeed * ModConstants.OrbMaxSpeedMultiplier;
             float speed = velocity.magnitude;
             Vector2 dir = speed > 0.0001f ? (velocity / speed) : _lastNonZeroDirection;
             if (dir.sqrMagnitude < 0.0001f)
@@ -1240,7 +1366,7 @@ namespace alcharmnine
                 return;
             }
 
-            WeaponControllerSimple wcs = owner.GetComponent<WeaponControllerSimple>();
+            WeaponControllerSimple wcs = GetOwnerWeaponController(owner);
             if (wcs == null || wcs.currentWeapon == null || !ModConstants.IsCharmWeapon(wcs.currentWeapon.entityId))
             {
                 _isPiercingGuardShield = false;
@@ -1324,7 +1450,10 @@ namespace alcharmnine
                         _lastNonZeroDirection = _serverVelocity.normalized;
                     }
                     UpdateSyncedSpeedRatio();
-                    Debug.Log($"{ModConstants.LogPrefix} 满速球穿过护盾 (netId={netId}, pinched={pinchedByWallOrFence})。");
+                    if (ModConstants.EnableVerboseCombatLogs)
+                    {
+                        Debug.Log($"{ModConstants.LogPrefix} 满速球穿过护盾 (netId={netId}, owner={OwnerNetId}, pinched={pinchedByWallOrFence})。");
+                    }
                     return;
                 }
             }
@@ -1390,47 +1519,42 @@ namespace alcharmnine
 
         private bool TryGetOwnerViewBounds(float insetRadius, out float minX, out float maxX, out float minY, out float maxY)
         {
-            Camera cam = GameCamera.Instance != null ? GameCamera.Instance.Camera : null;
-            if (cam == null)
-            {
-                cam = Camera.main;
-            }
-
-            float halfHeight = 7f;
-            float aspect = 16f / 9f;
-            if (cam != null && cam.orthographic && cam.orthographicSize > 0.01f)
-            {
-                halfHeight = cam.orthographicSize;
-                if (cam.aspect > 0.01f)
-                {
-                    aspect = cam.aspect;
-                }
-            }
-
-            float halfWidth = halfHeight * aspect;
-
             PlayerAvatar owner = _serverOwner != null ? _serverOwner : FindOwnerPlayer();
-            bool isLocalOwner = owner == null
-                || owner.isLocalPlayer
-                || (GameCamera.Instance != null && GameCamera.Instance.Observer == owner);
-
-            Vector2 center;
-            if (isLocalOwner && cam != null)
-            {
-                Vector3 camPos = cam.transform.position;
-                center = new Vector2(camPos.x, camPos.y);
-            }
-            else if (owner != null)
-            {
-                Vector3 ownerPos = owner.transform.position;
-                center = new Vector2(ownerPos.x, ownerPos.y);
-            }
-            else
+            if (owner == null)
             {
                 minX = maxX = minY = maxY = 0f;
                 return false;
             }
 
+            Camera cam = GameCamera.Instance != null ? GameCamera.Instance.Camera : null;
+            bool isLocalOwner = owner.isLocalPlayer
+                || (GameCamera.Instance != null && GameCamera.Instance.Observer == owner);
+
+            float halfHeight = ModConstants.OrbRemoteViewportHalfHeight;
+            float aspect = ModConstants.OrbRemoteViewportAspect;
+            Vector2 center;
+
+            if (isLocalOwner && cam != null)
+            {
+                if (cam.orthographic && cam.orthographicSize > 0.01f)
+                {
+                    halfHeight = cam.orthographicSize;
+                    if (cam.aspect > 0.01f)
+                    {
+                        aspect = cam.aspect;
+                    }
+                }
+                Vector3 camPos = cam.transform.position;
+                center = new Vector2(camPos.x, camPos.y);
+            }
+            else
+            {
+                // 远端玩家使用标准基准视口，不误用房主本地相机宽高比
+                Vector3 ownerPos = owner.transform.position;
+                center = new Vector2(ownerPos.x, ownerPos.y);
+            }
+
+            float halfWidth = halfHeight * aspect;
             float clampedHalfW = Mathf.Max(0.1f, halfWidth - insetRadius);
             float clampedHalfH = Mathf.Max(0.1f, halfHeight - insetRadius);
             minX = center.x - clampedHalfW;
@@ -1741,8 +1865,7 @@ namespace alcharmnine
                 }
 
                 // 排除一切战斗单位/靶子/可破坏战斗实体，以及武器架/箱子/NPC 等交互物件，避免球被物件挡路或夹死
-                if (col.GetComponentInParent<CombatBehaviour>() != null ||
-                    col.GetComponentInParent<Interactable>() != null)
+                if (ResolveColliderMeta(col).IsNonWallEntity)
                 {
                     continue;
                 }
@@ -1782,8 +1905,7 @@ namespace alcharmnine
                     continue;
                 }
 
-                if (col.GetComponentInParent<CombatBehaviour>() != null ||
-                    col.GetComponentInParent<Interactable>() != null)
+                if (ResolveColliderMeta(col).IsNonWallEntity)
                 {
                     continue;
                 }
@@ -1801,32 +1923,14 @@ namespace alcharmnine
                 EnsureVisualsCreated();
             }
 
-            if (!_sortingSynced)
+            uint ownerNetId = _syncedOwnerNetId.Value;
+            if (!_sortingSynced || (ownerNetId != 0u && _syncedSortingOwnerNetId != ownerNetId))
             {
                 TrySyncSortingFromOwner();
             }
             else
             {
                 UpdateOrbScaleFromOwner(FindOwnerPlayer());
-            }
-
-            if (_syncedRecallSeq.Value != _lastSeenRecallSeq)
-            {
-                // Recall teleport: snap and clear the trail so no long streak is drawn across the screen.
-                _lastSeenRecallSeq = _syncedRecallSeq.Value;
-                if (!isServer)
-                {
-                    Vector2 snap = _syncedPosition.Value;
-                    transform.position = new Vector3(snap.x, snap.y, transform.position.z);
-                    if (_visualRoot != null)
-                    {
-                        _visualRoot.localPosition = Vector3.zero;
-                    }
-                }
-                if (_trailRenderer != null)
-                {
-                    _trailRenderer.Clear();
-                }
             }
 
             if (isServer)
@@ -1844,7 +1948,7 @@ namespace alcharmnine
             {
                 Vector2 target = _syncedPosition.Value;
                 Vector3 current = transform.position;
-                Vector2 next = Vector2.Lerp(current, target, 1f - Mathf.Exp(-ClientPositionLerpRate * Time.deltaTime));
+                Vector2 next = Vector2.Lerp(current, target, 1f - Mathf.Exp(-ModConstants.OrbClientPositionLerpRate * Time.deltaTime));
                 transform.position = new Vector3(next.x, next.y, current.z);
                 if (_visualRoot != null)
                 {
@@ -1952,7 +2056,7 @@ namespace alcharmnine
             if (owner != null)
             {
                 rangeMultiplier = 1f + (float)owner.GetCustomStat(ECustomStat.WeaponRange) / 100f;
-                rangeMultiplier = Mathf.Clamp(rangeMultiplier, 0.25f, 4.0f);
+                rangeMultiplier = Mathf.Clamp(rangeMultiplier, ModConstants.OrbRangeScaleMin, ModConstants.OrbRangeScaleMax);
             }
 
             float targetDiameter = ModConstants.OrbTargetWorldDiameter * rangeMultiplier;
@@ -2041,8 +2145,12 @@ namespace alcharmnine
             }
 
             _sortingSynced = true;
-            Debug.Log(
-                $"{ModConstants.LogPrefix} 球体渲染已对齐: layer={ownerSr.gameObject.layer}({LayerMask.LayerToName(ownerSr.gameObject.layer)}), sortingLayer={ownerSr.sortingLayerName}, order={ownerSr.sortingOrder + 10}, orbDiameter={GetEffectiveWorldRadius() * 2f:F2}, mat={(mat != null ? mat.name : "null")}, pos={transform.position}");
+            _syncedSortingOwnerNetId = owner.netId;
+            if (ModConstants.EnableVerboseCombatLogs)
+            {
+                Debug.Log(
+                    $"{ModConstants.LogPrefix} 球体渲染已对齐 (netId={netId}, owner={owner.netId}): layer={ownerSr.gameObject.layer}({LayerMask.LayerToName(ownerSr.gameObject.layer)}), sortingLayer={ownerSr.sortingLayerName}, order={ownerSr.sortingOrder + 10}, orbDiameter={GetEffectiveWorldRadius() * 2f:F2}, mat={(mat != null ? mat.name : "null")}, pos={transform.position}");
+            }
         }
 
         private static SpriteRenderer FindPrimaryBodyRenderer(PlayerAvatar owner)
@@ -2102,28 +2210,44 @@ namespace alcharmnine
         private PlayerAvatar FindOwnerPlayer()
         {
             uint targetNetId = _syncedOwnerNetId.Value;
-            if (targetNetId != 0u)
+            if (targetNetId == 0u)
             {
-                if (isServer && NetworkServer.spawned.TryGetValue(targetNetId, out NetworkIdentity serverNi) && serverNi != null)
-                {
-                    PlayerAvatar serverPlayer = serverNi.GetComponent<PlayerAvatar>();
-                    if (serverPlayer != null)
-                    {
-                        return serverPlayer;
-                    }
-                }
+                return null;
+            }
 
-                if (NetworkClient.spawned.TryGetValue(targetNetId, out NetworkIdentity clientNi) && clientNi != null)
+            if (_cachedOwnerPlayer != null && _cachedOwnerNetId == targetNetId)
+            {
+                return _cachedOwnerPlayer;
+            }
+
+            if (isServer && NetworkServer.spawned.TryGetValue(targetNetId, out NetworkIdentity serverNi) && serverNi != null)
+            {
+                PlayerAvatar serverPlayer = serverNi.GetComponent<PlayerAvatar>();
+                if (serverPlayer != null)
                 {
-                    PlayerAvatar clientPlayer = clientNi.GetComponent<PlayerAvatar>();
-                    if (clientPlayer != null)
-                    {
-                        return clientPlayer;
-                    }
+                    _cachedOwnerPlayer = serverPlayer;
+                    _cachedOwnerNetId = targetNetId;
+                    _cachedOwnerWeaponController = serverPlayer.GetComponent<WeaponControllerSimple>();
+                    return serverPlayer;
                 }
             }
 
-            return CombatManager.Instance != null ? CombatManager.Instance.CurrentPlayer : null;
+            if (NetworkClient.spawned.TryGetValue(targetNetId, out NetworkIdentity clientNi) && clientNi != null)
+            {
+                PlayerAvatar clientPlayer = clientNi.GetComponent<PlayerAvatar>();
+                if (clientPlayer != null)
+                {
+                    _cachedOwnerPlayer = clientPlayer;
+                    _cachedOwnerNetId = targetNetId;
+                    _cachedOwnerWeaponController = clientPlayer.GetComponent<WeaponControllerSimple>();
+                    return clientPlayer;
+                }
+            }
+
+            // 严禁兜底到 CombatManager.Instance.CurrentPlayer，避免联机断线孤儿球误认房主
+            _cachedOwnerPlayer = null;
+            _cachedOwnerWeaponController = null;
+            return null;
         }
 
         private void UpdateBeamsVisual(float dt)

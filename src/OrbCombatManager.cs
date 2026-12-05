@@ -289,6 +289,28 @@ namespace alcharmnine
             Debug.Log($"{ModConstants.LogPrefix} 已绑定玩家战斗事件 (netId={netId})。");
         }
 
+        public static void UnregisterPlayerServerside(UnitAvatar unit)
+        {
+            if (!NetworkServer.active || !(unit is PlayerAvatar player))
+            {
+                return;
+            }
+
+            uint netId = player.netId;
+            if (PlayerStates.TryGetValue(netId, out PlayerOrbState state))
+            {
+                UnbindPlayerEvents(state);
+                DestroyAllOrbsForState(state);
+                PlayerStates.Remove(netId);
+                Debug.Log($"{ModConstants.LogPrefix} 玩家断线/销毁，已清理其全部球与事件绑定 (netId={netId})。");
+            }
+
+            NineLivesBonusesByPlayer.Remove(netId);
+            GravityAccelsByPlayer.Remove(netId);
+            WarpMaxSpeedBonusesByPlayer.Remove(netId);
+            WarpSpeedDamageRatiosByPlayer.Remove(netId);
+        }
+
         public static void HandleCharmBasicAttackServerside(PlayerAvatar player, Vector2 attackDirection, int weaponId)
         {
             if (!NetworkServer.active || player == null)
@@ -334,9 +356,14 @@ namespace alcharmnine
                     Quaternion.identity);
 
                 orbObj.SetActive(true);
+                CharmOrbBehaviour orb = orbObj.GetComponent<CharmOrbBehaviour>();
+                if (orb != null)
+                {
+                    // 先写入归属与初始坐标 SyncVar，再 NetworkServer.Spawn，避免客户端首帧归属为 0u 错层
+                    orb.PrepareBeforeServerSpawn(player, spawnPos);
+                }
                 NetworkServer.Spawn(orbObj);
 
-                CharmOrbBehaviour orb = orbObj.GetComponent<CharmOrbBehaviour>();
                 if (orb != null)
                 {
                     orb.InitializeOnServer(player, initialVelocity, baseMoveSpeed, OrbWeaponHitPatch.CurrentAttackSequence);
@@ -498,9 +525,14 @@ namespace alcharmnine
                     Quaternion.identity);
 
                 orbObj.SetActive(true);
+                CharmOrbBehaviour orb = orbObj.GetComponent<CharmOrbBehaviour>();
+                if (orb != null)
+                {
+                    // 先写入归属与初始坐标 SyncVar，再 NetworkServer.Spawn，避免客户端首帧归属为 0u 错层
+                    orb.PrepareBeforeServerSpawn(player, spawnPos);
+                }
                 NetworkServer.Spawn(orbObj);
 
-                CharmOrbBehaviour orb = orbObj.GetComponent<CharmOrbBehaviour>();
                 if (orb != null)
                 {
                     orb.InitializeOnServer(player, initialVelocity, baseMoveSpeed, -1L);
@@ -532,6 +564,7 @@ namespace alcharmnine
             GravityAccelsByPlayer.Clear();
             WarpMaxSpeedBonusesByPlayer.Clear();
             WarpSpeedDamageRatiosByPlayer.Clear();
+            CharmOrbBehaviour.ClearStaticCaches();
             _bonusOrbCount = 0;
         }
 
@@ -708,7 +741,7 @@ namespace alcharmnine
             }
             catch (Exception ex)
             {
-                Debug.LogError($"{ModConstants.LogPrefix} 首次攻击召唤球异常: {ex}");
+                Debug.LogError($"{ModConstants.LogPrefix} 首次攻击召唤球异常 (weapon={(__instance != null ? __instance.name : "null")}, entityId={(__instance != null ? __instance.entityId : -1)}): {ex}");
             }
         }
 

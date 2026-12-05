@@ -36,7 +36,7 @@ namespace alcharmnine
             }
             catch (Exception ex)
             {
-                Debug.LogError($"{ModConstants.LogPrefix} melee fx suppress error: {ex}");
+                Debug.LogError($"{ModConstants.LogPrefix} melee fx suppress error (owner={(owner != null ? owner.name : "null")}, netId={(owner != null ? owner.netId : 0u)}): {ex}");
                 return true;
             }
         }

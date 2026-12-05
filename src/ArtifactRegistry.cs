@@ -10,6 +10,8 @@ namespace alcharmnine
         private static GameObject _nineLivesPrefab;
         private static GameObject _gravityPrefab;
         private static GameObject _warpPrefab;
+        private static Texture2D _fallbackPlaceholderTex;
+        private static Sprite _fallbackPlaceholderSprite;
         private static readonly List<ItemEntity> RegisteredItems = new List<ItemEntity>();
 
         public static void RegisterArtifacts(WorkshopModContext context)
@@ -25,10 +27,10 @@ namespace alcharmnine
                 ModConstants.NineLivesLinkerFlavorKey,
                 ModConstants.NineLivesLinkerEffectKey,
                 ModConstants.NineLivesLinkerIconPath,
-                EItemRarity.Rare,
-                3,
-                150,
-                5,
+                ModConstants.NineLivesLinkerRarity,
+                ModConstants.NineLivesLinkerMaxLevel,
+                ModConstants.NineLivesLinkerCost,
+                ModConstants.NineLivesLinkerSapphirePrice,
                 ref _nineLivesPrefab);
 
             RegisterSingleArtifact<Charm_GravityAttractor>(
@@ -40,10 +42,10 @@ namespace alcharmnine
                 ModConstants.GravityAttractorFlavorKey,
                 ModConstants.GravityAttractorEffectKey,
                 ModConstants.GravityAttractorIconPath,
-                EItemRarity.Rare,
-                3,
-                150,
-                5,
+                ModConstants.GravityAttractorRarity,
+                ModConstants.GravityAttractorMaxLevel,
+                ModConstants.GravityAttractorCost,
+                ModConstants.GravityAttractorSapphirePrice,
                 ref _gravityPrefab);
 
             RegisterSingleArtifact<Charm_NineLivesWarp>(
@@ -55,10 +57,10 @@ namespace alcharmnine
                 ModConstants.NineLivesWarpFlavorKey,
                 ModConstants.NineLivesWarpEffectKey,
                 ModConstants.NineLivesWarpIconPath,
-                EItemRarity.Rare,
-                4,
-                150,
-                5,
+                ModConstants.NineLivesWarpRarity,
+                ModConstants.NineLivesWarpMaxLevel,
+                ModConstants.NineLivesWarpCost,
+                ModConstants.NineLivesWarpSapphirePrice,
                 ref _warpPrefab);
         }
 
@@ -103,14 +105,32 @@ namespace alcharmnine
                 _warpPrefab = null;
             }
 
+            // 已注册进 ItemDatabase 的实体无法反注册，卸载时禁用并回退图标/清预制体引用，避免销毁实体导致数据库悬空引用
+            Sprite dummyIcon = ItemDatabase.GetDummyIconSprite();
             for (int i = 0; i < RegisteredItems.Count; i++)
             {
-                if (RegisteredItems[i] != null)
+                ItemEntity item = RegisteredItems[i];
+                if (item != null)
                 {
-                    Object.Destroy(RegisteredItems[i]);
+                    item.activeType = EItemActiveType.Disabled;
+                    item.cannotBeReward = true;
+                    item.icon = dummyIcon;
+                    item.iconInWorld = dummyIcon;
+                    item.resourcePrefab = null;
                 }
             }
             RegisteredItems.Clear();
+
+            if (_fallbackPlaceholderSprite != null)
+            {
+                Object.Destroy(_fallbackPlaceholderSprite);
+                _fallbackPlaceholderSprite = null;
+            }
+            if (_fallbackPlaceholderTex != null)
+            {
+                Object.Destroy(_fallbackPlaceholderTex);
+                _fallbackPlaceholderTex = null;
+            }
 
             if (_prefabContainer != null)
             {
@@ -173,6 +193,11 @@ namespace alcharmnine
                 iconPath,
                 ModConstants.ArtifactIconPpu,
                 new Vector2(0.5f, 0.5f));
+            if (icon == null)
+            {
+                Debug.LogWarning($"{ModConstants.LogPrefix} 神器 {assetName} 图标加载失败 ({iconPath})，降级使用占位图标。");
+                icon = GetFallbackIconSprite();
+            }
 
             ItemEntity entity = ScriptableObject.CreateInstance<ItemEntity>();
             entity.name = assetName;
@@ -191,7 +216,38 @@ namespace alcharmnine
             ItemDatabase.Register(entity);
             RegisteredItems.Add(entity);
 
-            Debug.Log($"{ModConstants.LogPrefix} 已注册神器 {assetName} (id={itemId}, rarity={rarity}, maxLevel={maxLevel}, icon={(icon != null ? iconPath : "null")})。");
+            Debug.Log($"{ModConstants.LogPrefix} 已注册神器 {assetName} (id={itemId}, rarity={rarity}, maxLevel={maxLevel}, icon={(icon != null ? iconPath : "fallback")})。");
+        }
+
+        private static Sprite GetFallbackIconSprite()
+        {
+            Sprite dummy = ItemDatabase.GetDummyIconSprite();
+            if (dummy != null)
+            {
+                return dummy;
+            }
+
+            if (_fallbackPlaceholderSprite != null)
+            {
+                return _fallbackPlaceholderSprite;
+            }
+
+            _fallbackPlaceholderTex = new Texture2D(16, 16, TextureFormat.RGBA32, false);
+            _fallbackPlaceholderTex.filterMode = FilterMode.Point;
+            Color[] pixels = new Color[16 * 16];
+            Color fill = new Color(0.75f, 0.85f, 1f, 1f);
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                pixels[i] = fill;
+            }
+            _fallbackPlaceholderTex.SetPixels(pixels);
+            _fallbackPlaceholderTex.Apply(false, true);
+            _fallbackPlaceholderSprite = Sprite.Create(
+                _fallbackPlaceholderTex,
+                new Rect(0f, 0f, 16f, 16f),
+                new Vector2(0.5f, 0.5f),
+                ModConstants.ArtifactIconPpu);
+            return _fallbackPlaceholderSprite;
         }
     }
 }

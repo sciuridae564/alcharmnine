@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Mirror;
@@ -9,8 +10,34 @@ namespace alcharmnine
 {
     internal static class OrbWeaponHitPatch
     {
-        private static readonly AccessTools.FieldRef<MeleeCollision, List<CombatBehaviour>> MeleeSharedTargetRef =
-            AccessTools.FieldRefAccess<MeleeCollision, List<CombatBehaviour>>("sharedTarget");
+        private static AccessTools.FieldRef<MeleeCollision, List<CombatBehaviour>> _meleeSharedTargetRef;
+        private static bool _meleeSharedTargetRefResolved;
+
+        private static List<CombatBehaviour> TryGetSharedTarget(MeleeCollision melee)
+        {
+            if (!_meleeSharedTargetRefResolved)
+            {
+                _meleeSharedTargetRefResolved = true;
+                try
+                {
+                    FieldInfo field = AccessTools.Field(typeof(MeleeCollision), "sharedTarget");
+                    if (field != null && typeof(List<CombatBehaviour>).IsAssignableFrom(field.FieldType))
+                    {
+                        _meleeSharedTargetRef = AccessTools.FieldRefAccess<MeleeCollision, List<CombatBehaviour>>(field);
+                    }
+                    else
+                    {
+                        Debug.LogError($"{ModConstants.LogPrefix} MeleeCollision.sharedTarget 字段缺失或类型不匹配，将退化为按碰撞体实例去重。");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogError($"{ModConstants.LogPrefix} 解析 MeleeCollision.sharedTarget 反射字段失败: {ex}");
+                }
+            }
+
+            return _meleeSharedTargetRef != null && melee != null ? _meleeSharedTargetRef(melee) : null;
+        }
 
         private static readonly ConditionalWeakTable<object, HashSet<uint>> HitOrbsBySwingKey =
             new ConditionalWeakTable<object, HashSet<uint>>();
@@ -121,7 +148,7 @@ namespace alcharmnine
                 return;
             }
 
-            List<CombatBehaviour> sharedTarget = MeleeSharedTargetRef(melee);
+            List<CombatBehaviour> sharedTarget = TryGetSharedTarget(melee);
             float speedMultiplier = string.Equals(melee.damageId, "Weapon_DashAttack", StringComparison.Ordinal)
                 ? ModConstants.OrbDashHitImpulseSpeedMultiplier
                 : ModConstants.OrbHitImpulseSpeedMultiplier;
@@ -213,7 +240,7 @@ namespace alcharmnine
             }
             catch (Exception ex)
             {
-                Debug.LogError($"{ModConstants.LogPrefix} 冲刺 360° 大回环升级异常: {ex}");
+                Debug.LogError($"{ModConstants.LogPrefix} 冲刺 360° 大回环升级异常 (melee={(__instance != null ? __instance.name : "null")}, owner={(__instance != null && __instance.owner != null ? __instance.owner.netId : 0u)}): {ex}");
             }
         }
     }
@@ -229,7 +256,7 @@ namespace alcharmnine
             }
             catch (Exception ex)
             {
-                Debug.LogError($"{ModConstants.LogPrefix} MeleeCollision.OnSpawn 补丁异常: {ex}");
+                Debug.LogError($"{ModConstants.LogPrefix} MeleeCollision.OnSpawn 补丁异常 (melee={(__instance != null ? __instance.name : "null")}): {ex}");
             }
         }
     }
@@ -245,7 +272,7 @@ namespace alcharmnine
             }
             catch (Exception ex)
             {
-                Debug.LogError($"{ModConstants.LogPrefix} MeleeCollision.OnDespawn 补丁异常: {ex}");
+                Debug.LogError($"{ModConstants.LogPrefix} MeleeCollision.OnDespawn 补丁异常 (melee={(__instance != null ? __instance.name : "null")}): {ex}");
             }
         }
     }
@@ -261,7 +288,7 @@ namespace alcharmnine
             }
             catch (Exception ex)
             {
-                Debug.LogError($"{ModConstants.LogPrefix} MeleeCollision.Attack 补丁异常: {ex}");
+                Debug.LogError($"{ModConstants.LogPrefix} MeleeCollision.Attack 补丁异常 (melee={(__instance != null ? __instance.name : "null")}, hit={(hitTransform != null ? hitTransform.name : "null")}): {ex}");
             }
         }
     }
@@ -277,7 +304,7 @@ namespace alcharmnine
             }
             catch (Exception ex)
             {
-                Debug.LogError($"{ModConstants.LogPrefix} Bullet.OnSpawn 补丁异常: {ex}");
+                Debug.LogError($"{ModConstants.LogPrefix} Bullet.OnSpawn 补丁异常 (bullet={(__instance != null ? __instance.name : "null")}): {ex}");
             }
         }
     }
@@ -293,7 +320,7 @@ namespace alcharmnine
             }
             catch (Exception ex)
             {
-                Debug.LogError($"{ModConstants.LogPrefix} Bullet.OnDespawn 补丁异常: {ex}");
+                Debug.LogError($"{ModConstants.LogPrefix} Bullet.OnDespawn 补丁异常 (bullet={(__instance != null ? __instance.name : "null")}): {ex}");
             }
         }
     }
@@ -309,7 +336,7 @@ namespace alcharmnine
             }
             catch (Exception ex)
             {
-                Debug.LogError($"{ModConstants.LogPrefix} Bullet.AttackOnServer 补丁异常: {ex}");
+                Debug.LogError($"{ModConstants.LogPrefix} Bullet.AttackOnServer 补丁异常 (bullet={(__instance != null ? __instance.name : "null")}, hit={(hit != null ? hit.name : "null")}): {ex}");
             }
         }
     }

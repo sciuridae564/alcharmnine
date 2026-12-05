@@ -141,22 +141,34 @@ namespace alcharmnine
             bool showAllLevel,
             bool ignoreAvatarStatus)
         {
-            string[] labels = ModConstants.GravityAttractorTierLabelsZhCn;
+            string[] keys = ModConstants.GravityAttractorTierKeys;
             string strengthText;
             if (showAllLevel)
             {
-                strengthText = $"{labels[0]}{AllArrow}{labels[1]}{AllArrow}{labels[2]}{AllArrow}{labels[3]}";
+                strengthText =
+                    $"{ResolveTierLabel(keys, 0)}{AllArrow}{ResolveTierLabel(keys, 1)}{AllArrow}{ResolveTierLabel(keys, 2)}{AllArrow}{ResolveTierLabel(keys, 3)}";
             }
             else
             {
-                int idx = Mathf.Clamp(LevelToIdx(level), 0, labels.Length - 1);
-                strengthText = labels[idx];
+                int idx = Mathf.Clamp(LevelToIdx(level), 0, keys.Length - 1);
+                strengthText = ResolveTierLabel(keys, idx);
             }
 
             return new Loc.KeywordValue[]
             {
                 new Loc.KeywordValue("STRENGTH", strengthText, Charm_Basic.GetPositiveColor(virtualLevelOffset))
             };
+        }
+
+        private static string ResolveTierLabel(string[] keys, int idx)
+        {
+            string localized = new LocalizedString(keys[idx]).ToString();
+            if (!string.IsNullOrEmpty(localized) && !string.Equals(localized, keys[idx], System.StringComparison.Ordinal))
+            {
+                return localized;
+            }
+
+            return ModConstants.GravityAttractorTierLabelsZhCn[idx];
         }
 
         private void ApplyGravityForLevel(int levelIdx)

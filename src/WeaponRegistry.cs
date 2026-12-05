@@ -13,6 +13,8 @@ namespace alcharmnine
         private static GameObject _weaponPrefabHolder;
         private static GameObject _charmWeaponPrefab;
         private static bool _weaponPrefabRegistered;
+        private static GameObject _templateFallbackPrefab;
+        private static Sprite _templateFallbackIcon;
 
         public static int SwordAndShieldTemplateId { get; private set; } = 0;
         public static float TemplateIconPixelHeight { get; private set; } = 18f;
@@ -54,6 +56,26 @@ namespace alcharmnine
         public static void UnregisterAndCleanup()
         {
             HandSpritesByWeaponId.Clear();
+
+            // 卸载前先将仍留在 WeaponDatabase 内的实体禁用并回退至原版模板，避免销毁自建预制体/贴图后留悬空引用
+            int[] tierIds = { ModConstants.BaseWeaponId, ModConstants.Tier2WeaponId, ModConstants.Tier3WeaponId };
+            for (int i = 0; i < tierIds.Length; i++)
+            {
+                WeaponEntity entity = WeaponDatabase.FindWeaponById(tierIds[i]);
+                if (entity != null)
+                {
+                    entity.enabled = false;
+                    if (_templateFallbackPrefab != null)
+                    {
+                        entity.mainWeaponPrefab = _templateFallbackPrefab;
+                    }
+                    if (_templateFallbackIcon != null)
+                    {
+                        entity.icon = _templateFallbackIcon;
+                        entity.bigIcon = _templateFallbackIcon;
+                    }
+                }
+            }
 
             if (_charmWeaponPrefab != null)
             {
@@ -99,6 +121,8 @@ namespace alcharmnine
             }
 
             SwordAndShieldTemplateId = template.id;
+            _templateFallbackPrefab = template.mainWeaponPrefab;
+            _templateFallbackIcon = template.icon;
             if (template.icon != null && template.icon.rect.height > 0f)
             {
                 TemplateIconPixelHeight = template.icon.rect.height;

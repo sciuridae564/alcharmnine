@@ -19,31 +19,13 @@ namespace alcharmnine
         private const int SwingTypeBasic2 = 1;
         private const int SwingTypeDash360 = 2;
 
-        // 对齐原版剑盾第 1、2 段动画时序（实测自 sharedassets0.assets）：
-        // Attack1: 60fps, 总长 0.2833s, 0.0833s 起挥, 0.1167s 出伤, 约 0.14s 后定格停顿至结束
-        // Attack2: 48fps, 总长 0.3333s, 0.1250s 起挥, 0.1458s 出伤, 约 0.175s 后定格停顿至结束
-        private const float BaseBasic1Duration = 0.2833f;
-        private const float BaseBasic1HitDelay = 0.1167f;
-        private const float Basic1SwingStartNorm = 0.294f; // 0.0833 / 0.2833
-        private const float Basic1SwingEndNorm = 0.494f;   // 0.1400 / 0.2833
-
-        private const float BaseBasic2Duration = 0.3333f;
-        private const float BaseBasic2HitDelay = 0.1458f;
-        private const float Basic2SwingStartNorm = 0.375f; // 0.1250 / 0.3333
-        private const float Basic2SwingEndNorm = 0.525f;   // 0.1750 / 0.3333
-
-        private const float BaseDashSwingDuration = 0.28f;
-        private const float BaseDashHitDelay = 0.03f;
-        private const float DashSpinEndNorm = 0.58f;       // 前 58% 极速 360° 回旋，后 42% 定格后摇
-        private const float ComboBufferThreshold = 0.06f;  // 对齐原版 0.0167s AllowInputBuffer
-        private const float ComboResetIdleSeconds = 0.55f; // 停手一段时间后重置回第 1 段起手
-
         // 模组专用 SyncVar（经 InitSyncObject 注册，不依赖 Mirror Weaver）
         private readonly SyncVar<int> _syncedSwingSeq = new SyncVar<int>(0);
         private readonly SyncVar<int> _syncedSwingType = new SyncVar<int>(0);
         private readonly SyncVar<float> _syncedSwingAimAngle = new SyncVar<float>(0f);
-        private readonly SyncVar<float> _syncedSwingDuration = new SyncVar<float>(0.28f);
+        private readonly SyncVar<float> _syncedSwingDuration = new SyncVar<float>(ModConstants.WeaponBasic1Duration);
         private readonly SyncVar<bool> _syncedGuarding = new SyncVar<bool>(false);
+        private readonly List<CombatBehaviour> _reusableSharedTarget = new List<CombatBehaviour>(16);
 
         // 服务端输入与挥击状态
         private bool _isAttackButtonDown;
@@ -67,7 +49,7 @@ namespace alcharmnine
         private bool _clientSlashFxSpawned;
         private int _clientSwingType;
         private float _clientSwingStartTime;
-        private float _clientSwingDuration = BaseBasic1Duration;
+        private float _clientSwingDuration = ModConstants.WeaponBasic1Duration;
         private float _clientSwingAimAngle;
         private int _appliedWeaponId = -1;
         private Sprite _appliedHandSprite;
@@ -136,7 +118,7 @@ namespace alcharmnine
                     return;
                 }
 
-                if (!_isServerSwinging || (_serverSwingElapsed >= _serverSwingDuration * ComboBufferThreshold))
+                if (!_isServerSwinging || (_serverSwingElapsed >= _serverSwingDuration * ModConstants.WeaponComboBufferThreshold))
                 {
                     _pendingDashAttack = false;
                     StartServerSwing(SwingTypeDash360);
@@ -146,13 +128,13 @@ namespace alcharmnine
 
             if (!_isServerSwinging)
             {
-                if (Time.time - _lastSwingEndTime > ComboResetIdleSeconds)
+                if (Time.time - _lastSwingEndTime > ModConstants.WeaponComboResetIdleSeconds)
                 {
                     _nextBasicComboIdx = SwingTypeBasic1;
                 }
                 StartServerSwing(_nextBasicComboIdx);
             }
-            else if (_serverSwingElapsed >= _serverSwingDuration * ComboBufferThreshold)
+            else if (_serverSwingElapsed >= _serverSwingDuration * ModConstants.WeaponComboBufferThreshold)
             {
                 _queuedNextBasic = true;
             }
@@ -337,22 +319,22 @@ namespace alcharmnine
 
             if (swingType == SwingTypeDash360)
             {
-                _serverSwingDuration = BaseDashSwingDuration / atkSpeed;
-                _serverHitDelay = BaseDashHitDelay / atkSpeed;
+                _serverSwingDuration = ModConstants.WeaponDashSwingDuration / atkSpeed;
+                _serverHitDelay = ModConstants.WeaponDashHitDelay / atkSpeed;
                 Networkowner.BeginAttackAnimationFullyManual(10);
                 Networkowner.OnBeginDashAttackAnimation?.Invoke();
             }
             else if (swingType == SwingTypeBasic2)
             {
-                _serverSwingDuration = BaseBasic2Duration / atkSpeed;
-                _serverHitDelay = BaseBasic2HitDelay / atkSpeed;
+                _serverSwingDuration = ModConstants.WeaponBasic2Duration / atkSpeed;
+                _serverHitDelay = ModConstants.WeaponBasic2HitDelay / atkSpeed;
                 _nextBasicComboIdx = SwingTypeBasic1;
                 Networkowner.BeginAttackAnimationFullyManual(swingType);
             }
             else
             {
-                _serverSwingDuration = BaseBasic1Duration / atkSpeed;
-                _serverHitDelay = BaseBasic1HitDelay / atkSpeed;
+                _serverSwingDuration = ModConstants.WeaponBasic1Duration / atkSpeed;
+                _serverHitDelay = ModConstants.WeaponBasic1HitDelay / atkSpeed;
                 _nextBasicComboIdx = SwingTypeBasic2;
                 Networkowner.BeginAttackAnimationFullyManual(swingType);
             }
@@ -371,19 +353,25 @@ namespace alcharmnine
                 return;
             }
 
-            List<CombatBehaviour> sharedTarget = new List<CombatBehaviour>();
+            // 进战斗后无论普攻还是冲刺攻击起手，统一触发首次生球（内部有 HasSpawnedThisBattle 幂等保护）
+            if (Networkowner.unitAvatar is PlayerAvatar player)
+            {
+                OrbCombatManager.HandleCharmBasicAttackServerside(player, _serverSwingAimDelta, entityId);
+            }
+
+            _reusableSharedTarget.Clear();
 
             if (_serverSwingType == SwingTypeDash360)
             {
                 Vector3 firePos = Networkowner.unitAvatar.transform.position;
-                CreateDashAttackProjectile(0, firePos, _serverSwingAimDelta, sharedTarget, 1f, 1f, 0);
+                CreateDashAttackProjectile(0, firePos, _serverSwingAimDelta, _reusableSharedTarget, 1f, 1f, 0);
             }
             else
             {
                 int comboIdx = (_serverSwingType == SwingTypeBasic2 && basicComboAttacks != null && basicComboAttacks.Length > 1)
                     ? 1
                     : 0;
-                CreateBasicAttackProjectile(comboIdx, _serverSwingAimDelta, sharedTarget, 1f, 0, string.Empty);
+                CreateBasicAttackProjectile(comboIdx, _serverSwingAimDelta, _reusableSharedTarget, 1f, 0, string.Empty);
                 // 补发原版 CreateBasicAttackSwing 触发的挥砍事件（供驱邪剑鞘刀气等神器监听）
                 Networkowner.OnBaisAttackSwing?.Invoke(comboIdx);
             }
@@ -458,7 +446,8 @@ namespace alcharmnine
                 return;
             }
 
-            if (player.MP < ModConstants.CharmSpecialAttackMpCost)
+            bool hasInfinityMp = player.GetCustomStatUnsafe("INFINITYMP") > 0;
+            if (!hasInfinityMp && player.MP < ModConstants.CharmSpecialAttackMpCost)
             {
                 player.WriteSystemMessage("Low MP!", 1.5f, false);
                 return;
@@ -473,25 +462,37 @@ namespace alcharmnine
 
             if (OrbCombatManager.HasActiveOrbs(player))
             {
-                player.UseMp(ModConstants.CharmSpecialAttackMpCost);
+                if (!hasInfinityMp)
+                {
+                    player.UseMp(ModConstants.CharmSpecialAttackMpCost);
+                }
                 _lastSpecialTime = Time.time;
                 Networkowner.OnBeginSpecialAttackAnimation?.Invoke(0);
                 Networkowner.OnSpecialAttackSwing?.Invoke(0);
                 int recalled = OrbCombatManager.RecallOrbsSpecialServerside(player, facing);
                 Networkowner.OnEndSpecialAttackAnimation?.Invoke();
-                Debug.Log($"{ModConstants.LogPrefix} 独立特殊攻击：耗 {ModConstants.CharmSpecialAttackMpCost} 蓝，召回 {recalled} 个球。");
+                if (ModConstants.EnableVerboseCombatLogs)
+                {
+                    Debug.Log($"{ModConstants.LogPrefix} 独立特殊攻击 (owner={player.netId})：耗 {ModConstants.CharmSpecialAttackMpCost} 蓝，召回 {recalled} 个球。");
+                }
             }
             else
             {
                 int summoned = OrbCombatManager.SummonOrbsSpecialServerside(player, facing, entityId);
                 if (summoned > 0)
                 {
-                    player.UseMp(ModConstants.CharmSpecialAttackMpCost);
+                    if (!hasInfinityMp)
+                    {
+                        player.UseMp(ModConstants.CharmSpecialAttackMpCost);
+                    }
                     _lastSpecialTime = Time.time;
                     Networkowner.OnBeginSpecialAttackAnimation?.Invoke(0);
                     Networkowner.OnSpecialAttackSwing?.Invoke(0);
                     Networkowner.OnEndSpecialAttackAnimation?.Invoke();
-                    Debug.Log($"{ModConstants.LogPrefix} 独立特殊攻击：耗 {ModConstants.CharmSpecialAttackMpCost} 蓝，召唤 {summoned} 个球。");
+                    if (ModConstants.EnableVerboseCombatLogs)
+                    {
+                        Debug.Log($"{ModConstants.LogPrefix} 独立特殊攻击 (owner={player.netId})：耗 {ModConstants.CharmSpecialAttackMpCost} 蓝，召唤 {summoned} 个球。");
+                    }
                 }
             }
         }
@@ -534,7 +535,7 @@ namespace alcharmnine
             {
                 speed = fixedSpeed;
             }
-            return Mathf.Clamp(speed, 0.25f, 5.0f);
+            return Mathf.Clamp(speed, ModConstants.WeaponAttackSpeedMin, ModConstants.WeaponAttackSpeedMax);
         }
 
         // ---- 客户端视觉同步与纯代码挥剑插值 ----
@@ -678,15 +679,15 @@ namespace alcharmnine
                     float targetAngleDeg;
                     if (_clientSwingType == SwingTypeDash360)
                     {
-                        float sp = Mathf.Clamp01(p / DashSpinEndNorm);
+                        float sp = Mathf.Clamp01(p / ModConstants.WeaponDashSpinEndNorm);
                         float ease = 1f - (1f - sp) * (1f - sp) * (1f - sp);
                         targetAngleDeg = _clientSwingAimAngle + 360f * ease;
                     }
                     else
                     {
                         bool isBasic1 = _clientSwingType == SwingTypeBasic1;
-                        float startNorm = isBasic1 ? Basic1SwingStartNorm : Basic2SwingStartNorm;
-                        float endNorm = isBasic1 ? Basic1SwingEndNorm : Basic2SwingEndNorm;
+                        float startNorm = isBasic1 ? ModConstants.WeaponBasic1SwingStartNorm : ModConstants.WeaponBasic2SwingStartNorm;
+                        float endNorm = isBasic1 ? ModConstants.WeaponBasic1SwingEndNorm : ModConstants.WeaponBasic2SwingEndNorm;
                         float startDeg = isBasic1 ? (_clientSwingAimAngle + 76f) : (_clientSwingAimAngle - 76f);
                         float endDeg = isBasic1 ? (_clientSwingAimAngle - 76f) : (_clientSwingAimAngle + 76f);
                         float windupDeg = isBasic1 ? (_clientSwingAimAngle + 84f) : (_clientSwingAimAngle - 84f);
