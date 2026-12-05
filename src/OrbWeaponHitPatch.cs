@@ -56,6 +56,19 @@ namespace alcharmnine
             _globalAttackSeq = 0;
         }
 
+        internal static void ResetSwingHitSet(object swingKey)
+        {
+            if (swingKey == null)
+            {
+                return;
+            }
+
+            if (HitOrbsBySwingKey.TryGetValue(swingKey, out HashSet<uint> hitSet) && hitSet != null)
+            {
+                hitSet.Clear();
+            }
+        }
+
         internal static void MarkAttackSpawned(UnityEngine.Object attackObj)
         {
             if (!NetworkServer.active || attackObj == null)

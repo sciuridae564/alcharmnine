@@ -353,13 +353,8 @@ namespace alcharmnine
                 return;
             }
 
-            // 进战斗后无论普攻还是冲刺攻击起手，统一触发首次生球（内部有 HasSpawnedThisBattle 幂等保护）
-            if (Networkowner.unitAvatar is PlayerAvatar player)
-            {
-                OrbCombatManager.HandleCharmBasicAttackServerside(player, _serverSwingAimDelta, entityId);
-            }
-
             _reusableSharedTarget.Clear();
+            OrbWeaponHitPatch.ResetSwingHitSet(_reusableSharedTarget);
 
             if (_serverSwingType == SwingTypeDash360)
             {
@@ -374,6 +369,12 @@ namespace alcharmnine
                 CreateBasicAttackProjectile(comboIdx, _serverSwingAimDelta, _reusableSharedTarget, 1f, 0, string.Empty);
                 // 补发原版 CreateBasicAttackSwing 触发的挥砍事件（供驱邪剑鞘刀气等神器监听）
                 Networkowner.OnBaisAttackSwing?.Invoke(comboIdx);
+            }
+
+            // 必须在创建投射物（递增 _globalAttackSeq）之后再触发首次生球，保证首击防误打序号过滤生效
+            if (Networkowner.unitAvatar is PlayerAvatar player)
+            {
+                OrbCombatManager.HandleCharmBasicAttackServerside(player, _serverSwingAimDelta, entityId);
             }
         }
 

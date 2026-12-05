@@ -15,6 +15,7 @@ namespace alcharmnine
         private struct CachedColliderMeta
         {
             public bool IsNonWallEntity;
+            public bool HasCombatBehaviour;
             public CombatBehaviour CombatBehaviour;
             public UnitAvatar UnitAvatar;
         }
@@ -33,7 +34,8 @@ namespace alcharmnine
             int id = col.GetInstanceID();
             if (ColliderMetaCache.TryGetValue(id, out CachedColliderMeta meta))
             {
-                if (meta.CombatBehaviour != null || !meta.IsNonWallEntity)
+                // 仅当原先记录为战斗实体但对象已被销毁时失效重查；纯 Interactable 或纯墙体直接命中缓存
+                if (!meta.HasCombatBehaviour || meta.CombatBehaviour != null)
                 {
                     return meta;
                 }
@@ -54,6 +56,7 @@ namespace alcharmnine
             {
                 CombatBehaviour = cb,
                 UnitAvatar = cb as UnitAvatar,
+                HasCombatBehaviour = cb != null,
                 IsNonWallEntity = cb != null || isInteractable
             };
             ColliderMetaCache[id] = meta;
@@ -583,16 +586,14 @@ namespace alcharmnine
                 return;
             }
 
-            Hitbox hitbox = col.GetComponent<Hitbox>();
-            CombatBehaviour target = hitbox != null
-                ? hitbox.GetCombatBehaviour(0)
-                : col.GetComponentInParent<CombatBehaviour>();
+            CachedColliderMeta meta = ResolveColliderMeta(col);
+            CombatBehaviour target = meta.CombatBehaviour;
             if (target == null || target == owner)
             {
                 return;
             }
 
-            UnitAvatar unit = target as UnitAvatar;
+            UnitAvatar unit = meta.UnitAvatar;
             if (unit == null || unit.IsDead || unit.canBeTarget == 0)
             {
                 return;

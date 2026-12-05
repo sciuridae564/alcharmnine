@@ -86,7 +86,7 @@ namespace alcharmnine
         {
             int succeeded = 0;
             int failed = 0;
-            Type[] types = typeof(Entry).Assembly.GetTypes();
+            Type[] types = AccessTools.GetTypesFromAssembly(typeof(Entry).Assembly);
             for (int i = 0; i < types.Length; i++)
             {
                 Type type = types[i];
