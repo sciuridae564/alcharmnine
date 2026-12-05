@@ -1,0 +1,37 @@
+{
+  "info": {
+    "title": {
+      "zh-CN": "CHARM",
+      "en-US": "CHARM",
+      "default": "CHARM"
+    },
+    "description": {
+      "zh-CN": "叮咚！全新莉莉武器和专属机制「九世传球」蹦蹦跳跳地来啦！快挥起武器把球球打得飞快，在兔子世界里尽情享受满屏超级大球球弹来弹去的快乐吧！",
+      "en-US": "Ta-da! A brand-new Lily weapon and her signature Nine-Lives Pass mechanic have hopped into town! Swing away and bounce super-sized orbs all around the bunny world!",
+      "default": "Ta-da! A brand-new Lily weapon and her signature Nine-Lives Pass mechanic have hopped into town! Swing away and bounce super-sized orbs all around the bunny world!"
+    },
+    "tags": [
+      "Weapon",
+      "Gameplay"
+    ],
+    "preview": "preview.png"
+  },
+  "mod": {
+    "schemaVersion": 1,
+    "modId": "sciuridae564.alcharmnine",
+    "version": "0.1.0",
+    "author": "sciuridae564",
+    "multiplayer": {
+      "installation": "everyone"
+    },
+    "modules": [
+      {
+        "type": "dll",
+        "path": "sciuridae564.alcharmnine.dll",
+        "entryClass": "alcharmnine.Entry"
+      }
+    ],
+    "libraries": [],
+    "dependencies": []
+  }
+}
