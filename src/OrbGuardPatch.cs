@@ -18,9 +18,10 @@ namespace alcharmnine
 
         internal static float GetEffectiveGuardRadius()
         {
-            return _hasMeasuredVisualGuardRadius
+            float baseRadius = _hasMeasuredVisualGuardRadius
                 ? _measuredVisualGuardRadius
                 : ModConstants.OrbGuardFallbackRadius;
+            return baseRadius * ModConstants.OrbGuardRadiusScaleMultiplier;
         }
 
         internal static void TryRecordVisualGuardRadius(RectTransform ringRect)

@@ -109,6 +109,7 @@ namespace alcharmnine
         public const float GuardFullAngle = 360f;
         public const float GuardOverrideMinAngle = 100f;
         public const float OrbGuardFallbackRadius = 1.15f;
+        public const float OrbGuardRadiusScaleMultiplier = 1.20f;
         public const float OrbGuardMeasuredRadiusMin = 0.50f;
         public const float OrbGuardMeasuredRadiusMax = 2.50f;
         public const float OrbMaxSpeedGuardPierceChance = 0.50f;
