@@ -53,13 +53,18 @@ dotnet build sciuridae564.alcharmnine.csproj -c Release --nologo --no-restore
 构建产物自动输出到 `WorkshopLocal\alcharmnine\`，并自动同步 `package/metadata.json`、`package/preview.png` 与 `package/Assets/` 下的全部贴图。
 
 ### 当前源码结构
-- `src/Entry.cs`：模组入口、Harmony 逐类安全挂载、四语本地化注册、卸载全量清理
-- `src/ModConstants.cs`：全部 ID、数值平衡参数、多语言词条与资源路径的唯一出处
-- `src/WeaponRegistry.cs` / `src/WeaponSimple_Charm.cs` / `src/CharmSlashFx.cs`：武器注册、独立武器控制器与程序化刀光
-- `src/CharmOrbBehaviour.cs` / `src/OrbCombatManager.cs` / `src/OrbPrefabRegistry.cs` / `src/OrbVisualBuilder.cs`：九世球物理/伤害/同步/渲染与战斗生命周期管理
-- `src/OrbWeaponHitPatch.cs` / `src/OrbGuardPatch.cs` / `src/CharmCombatPatch.cs`：近战与远程子弹击球、360° 护盾与原版特效屏蔽补丁
-- `src/CharmArtifacts.cs` / `src/ArtifactRegistry.cs` / `src/ArtifactDropPatch.cs`：3 件专属神器行为、注册、掉落池控制与 `unlockedCharms` 解锁补丁
-- `src/TrainingRackPatch.cs` / `src/JournalWeaponPatch.cs` / `src/EnhancementPreviewPatch.cs` / `src/SpriteLoader.cs`：训练场武器架、图鉴、铁匠强化预览与像素贴图加载
+- `src/Core/`：模组入口、常量与基础工具
+  - `Entry.cs`：模组入口、Harmony 逐类安全挂载、四语本地化注册、卸载全量清理
+  - `ModConstants.cs`：全部 ID、数值平衡参数、多语言词条与资源路径的唯一出处
+  - `SpriteLoader.cs`：像素贴图加载与裁剪工具
+- `src/Weapons/`：武器本体、表现与界面适配
+  - `WeaponRegistry.cs` / `WeaponSimple_Charm.cs` / `CharmSlashFx.cs` / `CharmCombatPatch.cs`：3 阶武器注册、独立武器控制器、程序化刀光与原版特效屏蔽
+  - `TrainingRackPatch.cs` / `JournalWeaponPatch.cs` / `EnhancementPreviewPatch.cs`：训练场武器架、图鉴与铁匠强化预览
+- `src/Artifacts/`：专属神器与掉落池
+  - `CharmArtifacts.cs` / `ArtifactRegistry.cs` / `ArtifactDropPatch.cs`：3 件「神秘」神器行为、注册、剑盾神器屏蔽、3% 额外掉落与 `unlockedCharms` 解锁补丁
+- `src/Orbs/`：九世球核心系统
+  - `CharmOrbBehaviour.cs` / `OrbCombatManager.cs` / `OrbPrefabRegistry.cs` / `OrbVisualBuilder.cs`：球体物理/伤害/同步/渲染与战斗生命周期管理
+  - `OrbWeaponHitPatch.cs` / `OrbGuardPatch.cs`：全武器近战/远程子弹击球与 360° 护盾补丁
 
 ---
 

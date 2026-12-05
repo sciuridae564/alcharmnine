@@ -42,19 +42,19 @@ dotnet build sciuridae564.alcharmnine.csproj
 
 | 文件 | 职责 |
 |---|---|
-| `Entry.cs` | mod 入口，注册/反注册全部回调，卸载时清理所有静态注册表 |
-| `ModConstants.cs` | 全部数值、ID、本地化键与文案的唯一出处 |
-| `WeaponRegistry.cs` / `ArtifactRegistry.cs` | 武器与神器的数据库注册、预制体注册、清理 |
-| `OrbPrefabRegistry.cs` | 球体网络预制体注册 |
-| `WeaponSimple_Charm.cs` | 武器控制器子类：连段、冲刺攻击、右键护盾、特殊攻击、手持姿态 |
-| `CharmOrbBehaviour.cs` | 球体行为主体（2200+ 行），物理、命中、视觉、同步 |
-| `OrbCombatManager.cs` | 服务端球体生命周期管理、玩家与球的归属 |
-| `OrbWeaponHitPatch.cs` | 球体与全武器近战/远程子弹的碰撞、防穿隧与击球加速补丁 |
-| `OrbGuardPatch.cs` | 360° 护盾相关补丁 |
-| `CharmSlashFx.cs` / `OrbVisualBuilder.cs` / `SpriteLoader.cs` | 程序化像素刀光、球体外观、贴图加载与释放 |
-| `CharmArtifacts.cs` / `ArtifactDropPatch.cs` | 神器行为逻辑、剑盾原版神器屏蔽、塞菲莱特 3% 额外掉落与 `unlockedCharms` 图鉴/掉落池注入补丁 |
-| `TrainingRackPatch.cs` / `JournalWeaponPatch.cs` / `EnhancementPreviewPatch.cs` | UI 与训练架适配 |
-| `CharmCombatPatch.cs` | 仅保留抑制原版挥击特效的系统边界补丁 |
+| `Core/Entry.cs` | mod 入口，注册/反注册全部回调，卸载时清理所有静态注册表 |
+| `Core/ModConstants.cs` | 全部数值、ID、本地化键与文案的唯一出处 |
+| `Core/SpriteLoader.cs` | 贴图加载与释放 |
+| `Weapons/WeaponRegistry.cs` | 3 阶武器数据库注册、独立预制体构建与清理 |
+| `Weapons/WeaponSimple_Charm.cs` | 武器控制器子类：连段、冲刺攻击、右键护盾、特殊攻击、手持姿态 |
+| `Weapons/CharmSlashFx.cs` / `Weapons/CharmCombatPatch.cs` | 程序化像素刀光、抑制原版挥击特效的系统边界补丁 |
+| `Weapons/TrainingRackPatch.cs` / `Weapons/JournalWeaponPatch.cs` / `Weapons/EnhancementPreviewPatch.cs` | 训练场武器架、图鉴与铁匠强化预览适配 |
+| `Artifacts/CharmArtifacts.cs` / `Artifacts/ArtifactRegistry.cs` / `Artifacts/ArtifactDropPatch.cs` | 神器行为逻辑、注册（MYSTIC 分类）、剑盾原版神器屏蔽、塞菲莱特 3% 额外掉落与 `unlockedCharms` 注入补丁 |
+| `Orbs/CharmOrbBehaviour.cs` | 球体行为主体（2200+ 行），物理、命中、视觉、同步 |
+| `Orbs/OrbCombatManager.cs` | 服务端球体生命周期管理、玩家与球的归属 |
+| `Orbs/OrbPrefabRegistry.cs` / `Orbs/OrbVisualBuilder.cs` | 球体网络预制体注册与程序化外观构建 |
+| `Orbs/OrbWeaponHitPatch.cs` | 球体与全武器近战/远程子弹的碰撞、防穿隧与击球加速补丁 |
+| `Orbs/OrbGuardPatch.cs` | 360° 护盾角度、实测半径与渐变环补丁 |
 
 ## 硬性规范（违反即打回）
 
