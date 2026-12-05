@@ -14,7 +14,7 @@
 
 - **C# / .NET Standard 2.1，LangVersion 9**。C# 10 及以上语法一律不可用：文件级 namespace、`record`、`required`、全局 using、`DateOnly` 等。用了就编译不过。
 - Unity 引擎 API 走 `Sephiria_Data/Managed` 下的 dll，通过 `HintPath` 引用，`Private=false`（不打进产物）。
-- **Harmony（0Harmony）运行时补丁**，全部补丁点在 `src/` 内以 `[HarmonyPatch]` 声明，当前共 18 处。
+- **Harmony（0Harmony）运行时补丁**，全部补丁点在 `src/` 内以 `[HarmonyPatch]` 声明，当前共 19 处。
 - **Mirror 网络框架**，服务端权威（`Serverside`）与客户端表现要严格分开。
 - mod 框架：`HorayModAPI` + `WorkshopModBase` 生命周期回调，入口 `alcharmnine.Entry`。
 - 发布产物无 pdb（`DebugType=none`），**线上异常栈没有行号和文件名**。

@@ -189,4 +189,41 @@ namespace alcharmnine
             return true;
         }
     }
+
+    /// <summary>
+    /// [源码] PlayerSpawner.OnStartServer() 通过 Resources.LoadAll&lt;ItemEntity&gt;("Item") 初始化 unlockedCharms，
+    /// 不会包含通过 ItemDatabase.Register 动态注册的模组神器；在此补齐 3 件模组神器到 unlockedCharms
+    /// （SyncList&lt;int&gt; 会自动同步至联机客户端），使日志图鉴正常显示图标与说明，并正常进入常规掉落池。
+    /// </summary>
+    [HarmonyPatch(typeof(PlayerSpawner), nameof(PlayerSpawner.OnStartServer))]
+    internal static class CharmUnlockModArtifactsPatch
+    {
+        private static void Postfix(PlayerSpawner __instance)
+        {
+            try
+            {
+                if (!NetworkServer.active || __instance == null || __instance.unlockedCharms == null)
+                {
+                    return;
+                }
+
+                for (int i = 0; i < ModConstants.CharmArtifactItemIds.Length; i++)
+                {
+                    int id = ModConstants.CharmArtifactItemIds[i];
+                    ItemEntity item = ItemDatabase.FindItemById(id);
+                    if (item != null &&
+                        item.activeType == EItemActiveType.Default &&
+                        item.type == EItemType.Charm &&
+                        !__instance.unlockedCharms.Contains(id))
+                    {
+                        __instance.unlockedCharms.Add(id);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"{ModConstants.LogPrefix} 补充模组神器至 unlockedCharms 异常 (spawner={(__instance != null ? __instance.name : "null")}): {ex}");
+            }
+        }
+    }
 }
