@@ -62,7 +62,7 @@ dotnet build sciuridae564.alcharmnine.csproj
 2. **静态状态必须成对注册和清理。** 任何 `Register` 都要有对应的 `Unregister` / `ClearAll` / `DisposeAll`，并挂进 `Entry.OnModUnloaded`。漏了会导致退出单局重进世界时重复订阅、残留旧状态或空引用。
 3. **Harmony 补丁必须能失败降级。** 补丁目标方法签名漂移是本项目最常见的静默故障源：补丁挂不上不报错，功能直接消失。补丁体要 try/catch 并打日志；访问 `Assembly-CSharp` 的字段前先判空。
 4. **服务端 / 客户端边界不能混。** 权威状态（球的存活、归属、伤害结算）只在服务端决定；客户端只做表现。跨端的任何状态都要问一句：另一端凭什么知道这件事。归属查找严禁兜底到 `CombatManager.Instance.CurrentPlayer`；`SyncVar` 初始值必须在 `NetworkServer.Spawn` 前写入。
-5. **本地化必须四语同步。** 新增文案键时 `zh-CN`、`en-US`、`ja-JP`、`ko-KR` 必须通过 `Entry.AddLocalizedAll` 同时注册，并在 `package/metadata.json` 保持对应语言条目一致。
+5. **本地化必须四语同步。** 全部多语言文案维护在 `package/Localization/` 下的 `zh-CN.json`、`en-US.json`、`ja-JP.json`、`ko-KR.json`（由 `metadata.json` 的 `localization` 模块自动合并），新增词条键时四份 JSON 必须同步补齐。
 6. **热路径零分配。** `Update` / `FixedUpdate` / `LateUpdate` 及其调用链里不许出现：`new` 引用类型、字符串拼接、LINQ、装箱、`GetComponent` 每帧调用、`Debug.Log` 无条件打印。`CharmOrbBehaviour` 的更新循环是首要嫌疑。
 7. **ID 分配要避开冲突。** 当前占用：武器 `24574/24575/24576`，神器 `24580/24581/24582`。新增前确认区间内没被本体或其他 mod 用掉，并记进 `ModConstants`。
 8. **发布前同步版本号。** `package/metadata.json` 的 `version` 必须随发布递增，否则订阅者收不到更新。

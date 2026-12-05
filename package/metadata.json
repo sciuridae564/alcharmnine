@@ -33,6 +33,10 @@
         "type": "dll",
         "path": "sciuridae564.alcharmnine.dll",
         "entryClass": "alcharmnine.Entry"
+      },
+      {
+        "type": "localization",
+        "path": "Localization"
       }
     ],
     "libraries": [],

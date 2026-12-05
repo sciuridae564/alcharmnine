@@ -1,0 +1,36 @@
+{
+  "sciuridae564.alcharmnine.charm_Base_Name": "冈格尼尔",
+  "sciuridae564.alcharmnine.charm_Tier2_Name": "冈格尼尔·改",
+  "sciuridae564.alcharmnine.charm_Tier3_Name": "双叉戟",
+
+  "sciuridae564.alcharmnine.weapon_charm_action_basic_name": "普通攻击",
+  "sciuridae564.alcharmnine.weapon_charm_action_basic_desc": "进入战斗后普通攻击召唤九世球",
+  "sciuridae564.alcharmnine.weapon_charm_action_basic_cmd": "L&x 2",
+
+  "sciuridae564.alcharmnine.weapon_charm_action_dash_name": "冲刺攻击",
+  "sciuridae564.alcharmnine.weapon_charm_action_dash_desc": "",
+  "sciuridae564.alcharmnine.weapon_charm_action_dash_cmd": "冲刺后&L",
+
+  "sciuridae564.alcharmnine.weapon_charm_action_special_name": "特殊攻击:召回",
+  "sciuridae564.alcharmnine.weapon_charm_action_special_desc": "消耗10MP召回场上的九世球并射出",
+  "sciuridae564.alcharmnine.weapon_charm_action_special_cmd": "R&L",
+
+  "sciuridae564.alcharmnine.weapon_charm_tier2_upgrade_effect": "发射的九世球数量为2",
+  "sciuridae564.alcharmnine.weapon_charm_tier3_upgrade_effect": "发射的九世球数量为3",
+
+  "sciuridae564.alcharmnine.charm_NineLivesLinker_Name": "九世连结器",
+  "sciuridae564.alcharmnine.charm_NineLivesLinker_Flavor": "将多重星轨连结于一体，使更多九世球响应召唤。",
+  "sciuridae564.alcharmnine.charm_NineLivesLinker_Effect": "召唤出的九世球数量 {COUNT}",
+
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Name": "重力吸引器",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Flavor": "星芒力场牵引着飞行中的九世球转向附近的敌人。",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Effect": "敌人会{STRENGTH}地吸引九世球",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Tier0": "小程度",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Tier1": "中程度",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Tier2": "大程度",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Tier3": "极大程度",
+
+  "sciuridae564.alcharmnine.charm_NineLivesWarp_Name": "九世跃迁装置",
+  "sciuridae564.alcharmnine.charm_NineLivesWarp_Flavor": "突破速度阈值的跃迁核心，将高速动能转化为额外打击力。",
+  "sciuridae564.alcharmnine.charm_NineLivesWarp_Effect": "提升 {MAXSPD} 九世球速度上限，九世球伤害额外增加当前九世球速度的 {SPDDMG}"
+}

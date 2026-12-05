@@ -1,0 +1,36 @@
+{
+  "sciuridae564.alcharmnine.charm_Base_Name": "궁니르",
+  "sciuridae564.alcharmnine.charm_Tier2_Name": "궁니르·개",
+  "sciuridae564.alcharmnine.charm_Tier3_Name": "바이덴트",
+
+  "sciuridae564.alcharmnine.weapon_charm_action_basic_name": "기본 공격",
+  "sciuridae564.alcharmnine.weapon_charm_action_basic_desc": "전투 시작 후 기본 공격으로 노인벨트 구체를 소환합니다",
+  "sciuridae564.alcharmnine.weapon_charm_action_basic_cmd": "L&x 2",
+
+  "sciuridae564.alcharmnine.weapon_charm_action_dash_name": "대시 공격",
+  "sciuridae564.alcharmnine.weapon_charm_action_dash_desc": "",
+  "sciuridae564.alcharmnine.weapon_charm_action_dash_cmd": "대시 후 &L",
+
+  "sciuridae564.alcharmnine.weapon_charm_action_special_name": "특수 공격: 회수",
+  "sciuridae564.alcharmnine.weapon_charm_action_special_desc": "MP를 10 소모해 필드의 노인벨트 구체를 회수하여 발사합니다",
+  "sciuridae564.alcharmnine.weapon_charm_action_special_cmd": "R&L",
+
+  "sciuridae564.alcharmnine.weapon_charm_tier2_upgrade_effect": "발사하는 노인벨트 구체 수가 2개가 됩니다",
+  "sciuridae564.alcharmnine.weapon_charm_tier3_upgrade_effect": "발사하는 노인벨트 구체 수가 3개가 됩니다",
+
+  "sciuridae564.alcharmnine.charm_NineLivesLinker_Name": "노인벨트 연결기",
+  "sciuridae564.alcharmnine.charm_NineLivesLinker_Flavor": "다중 성궤를 하나로 연결해 더 많은 노인벨트 구체가 소환에 응하게 합니다.",
+  "sciuridae564.alcharmnine.charm_NineLivesLinker_Effect": "소환되는 노인벨트 구체 수 {COUNT}",
+
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Name": "중력 흡인기",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Flavor": "성망의 역장이 비행 중인 노인벨트 구체를 가까운 적 쪽으로 끌어당깁니다.",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Effect": "적이 노인벨트 구체를 {STRENGTH} 끌어당깁니다",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Tier0": "약하게",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Tier1": "적당히",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Tier2": "강하게",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Tier3": "매우 강하게",
+
+  "sciuridae564.alcharmnine.charm_NineLivesWarp_Name": "노인벨트 도약 장치",
+  "sciuridae564.alcharmnine.charm_NineLivesWarp_Flavor": "속도 한계를 돌파하는 도약 코어. 고속 운동 에너지를 추가 피해로 전환합니다.",
+  "sciuridae564.alcharmnine.charm_NineLivesWarp_Effect": "노인벨트 구체의 최대 속도가 {MAXSPD} 증가하고, 피해량이 현재 속도의 {SPDDMG}만큼 추가로 증가합니다"
+}

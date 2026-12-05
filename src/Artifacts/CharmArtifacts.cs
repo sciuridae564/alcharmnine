@@ -163,12 +163,7 @@ namespace alcharmnine
         private static string ResolveTierLabel(string[] keys, int idx)
         {
             string localized = new LocalizedString(keys[idx]).ToString();
-            if (!string.IsNullOrEmpty(localized) && !string.Equals(localized, keys[idx], System.StringComparison.Ordinal))
-            {
-                return localized;
-            }
-
-            return ModConstants.GravityAttractorTierLabelsZhCn[idx];
+            return !string.IsNullOrEmpty(localized) ? localized : keys[idx];
         }
 
         private void ApplyGravityForLevel(int levelIdx)

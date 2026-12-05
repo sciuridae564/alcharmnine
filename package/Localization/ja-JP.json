@@ -1,0 +1,36 @@
+{
+  "sciuridae564.alcharmnine.charm_Base_Name": "グングニル",
+  "sciuridae564.alcharmnine.charm_Tier2_Name": "グングニル・改",
+  "sciuridae564.alcharmnine.charm_Tier3_Name": "バイデント",
+
+  "sciuridae564.alcharmnine.weapon_charm_action_basic_name": "通常攻撃",
+  "sciuridae564.alcharmnine.weapon_charm_action_basic_desc": "戦闘開始後、通常攻撃でノインヴェルト球を召喚する",
+  "sciuridae564.alcharmnine.weapon_charm_action_basic_cmd": "L&x 2",
+
+  "sciuridae564.alcharmnine.weapon_charm_action_dash_name": "ダッシュ攻撃",
+  "sciuridae564.alcharmnine.weapon_charm_action_dash_desc": "",
+  "sciuridae564.alcharmnine.weapon_charm_action_dash_cmd": "ダッシュ後 &L",
+
+  "sciuridae564.alcharmnine.weapon_charm_action_special_name": "特殊攻撃: 回収",
+  "sciuridae564.alcharmnine.weapon_charm_action_special_desc": "MPを10消費して場上のノインヴェルト球を回収し射出する",
+  "sciuridae564.alcharmnine.weapon_charm_action_special_cmd": "R&L",
+
+  "sciuridae564.alcharmnine.weapon_charm_tier2_upgrade_effect": "射出するノインヴェルト球の数が2になる",
+  "sciuridae564.alcharmnine.weapon_charm_tier3_upgrade_effect": "射出するノインヴェルト球の数が3になる",
+
+  "sciuridae564.alcharmnine.charm_NineLivesLinker_Name": "ノインヴェルト連結器",
+  "sciuridae564.alcharmnine.charm_NineLivesLinker_Flavor": "多重の星軌を連結し、より多くのノインヴェルト球を召喚に応じさせる。",
+  "sciuridae564.alcharmnine.charm_NineLivesLinker_Effect": "召喚されるノインヴェルト球の数 {COUNT}",
+
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Name": "重力吸引器",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Flavor": "星芒の力場が飛行中のノインヴェルト球を近くの敵へ引き寄せる。",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Effect": "敵がノインヴェルト球を{STRENGTH}引き寄せる",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Tier0": "わずかに",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Tier1": "ほどよく",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Tier2": "強く",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Tier3": "極めて強く",
+
+  "sciuridae564.alcharmnine.charm_NineLivesWarp_Name": "ノインヴェルト跳躍装置",
+  "sciuridae564.alcharmnine.charm_NineLivesWarp_Flavor": "速度上限を突破する跳躍コア。高速の運動エネルギーを追加威力へ変換する。",
+  "sciuridae564.alcharmnine.charm_NineLivesWarp_Effect": "ノインヴェルト球の最大速度を {MAXSPD} 上昇させ、ダメージが現在速度の {SPDDMG} 分増加する"
+}

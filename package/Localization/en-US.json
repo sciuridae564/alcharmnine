@@ -1,0 +1,36 @@
+{
+  "sciuridae564.alcharmnine.charm_Base_Name": "Gungnir",
+  "sciuridae564.alcharmnine.charm_Tier2_Name": "Gungnir Kai",
+  "sciuridae564.alcharmnine.charm_Tier3_Name": "Bident",
+
+  "sciuridae564.alcharmnine.weapon_charm_action_basic_name": "Basic Attack",
+  "sciuridae564.alcharmnine.weapon_charm_action_basic_desc": "Basic attack after entering battle to summon Nine-Lives Orbs",
+  "sciuridae564.alcharmnine.weapon_charm_action_basic_cmd": "L&x 2",
+
+  "sciuridae564.alcharmnine.weapon_charm_action_dash_name": "Dash Attack",
+  "sciuridae564.alcharmnine.weapon_charm_action_dash_desc": "",
+  "sciuridae564.alcharmnine.weapon_charm_action_dash_cmd": "After Dash &L",
+
+  "sciuridae564.alcharmnine.weapon_charm_action_special_name": "Special Attack: Recall",
+  "sciuridae564.alcharmnine.weapon_charm_action_special_desc": "Spend 10 MP to recall active Nine-Lives Orbs and launch them",
+  "sciuridae564.alcharmnine.weapon_charm_action_special_cmd": "R&L",
+
+  "sciuridae564.alcharmnine.weapon_charm_tier2_upgrade_effect": "Summons 2 Nine-Lives Orbs",
+  "sciuridae564.alcharmnine.weapon_charm_tier3_upgrade_effect": "Summons 3 Nine-Lives Orbs",
+
+  "sciuridae564.alcharmnine.charm_NineLivesLinker_Name": "Nine-Lives Linker",
+  "sciuridae564.alcharmnine.charm_NineLivesLinker_Flavor": "Links multiple starlight orbits to summon additional Nine-Lives Orbs.",
+  "sciuridae564.alcharmnine.charm_NineLivesLinker_Effect": "Summoned Nine-Lives Orbs {COUNT}",
+
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Name": "Gravity Attractor",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Flavor": "A stellar gravity field steers flying Nine-Lives Orbs toward nearby enemies.",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Effect": "Enemies {STRENGTH} attract Nine-Lives Orbs",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Tier0": "slightly",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Tier1": "moderately",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Tier2": "strongly",
+  "sciuridae564.alcharmnine.charm_GravityAttractor_Tier3": "intensely",
+
+  "sciuridae564.alcharmnine.charm_NineLivesWarp_Name": "Nine-Lives Warp Device",
+  "sciuridae564.alcharmnine.charm_NineLivesWarp_Flavor": "A warp core that raises orb speed limits and converts speed into extra damage.",
+  "sciuridae564.alcharmnine.charm_NineLivesWarp_Effect": "Increases Nine-Lives Orb max speed by {MAXSPD}, and orb damage gains {SPDDMG} of current orb speed"
+}

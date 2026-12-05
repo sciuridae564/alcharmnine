@@ -57,8 +57,10 @@
     <ItemGroup>
       <ModStaticFiles Include="package\metadata.json;package\preview.png" />
       <ModAssetFiles Include="package\Assets\**\*" />
+      <ModLocalizationFiles Include="package\Localization\**\*" />
     </ItemGroup>
     <Copy SourceFiles="@(ModStaticFiles)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(ModAssetFiles)" DestinationFiles="@(ModAssetFiles->'$(OutputPath)Assets\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(ModLocalizationFiles)" DestinationFiles="@(ModLocalizationFiles->'$(OutputPath)Localization\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
 </Project>
